@@ -2,7 +2,7 @@ import type { Pendencia } from "./avaliacoes";
 
 const toB64 = (b: Uint8Array) => {
   let s = "";
-  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]!);
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 };
 const fromB64 = (s: string) => {
