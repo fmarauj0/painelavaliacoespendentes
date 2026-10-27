@@ -36,7 +36,7 @@ function Index() {
     let novas = [...fontes];
     for (const file of Array.from(files)) {
       const wb = XLSX.read(await file.arrayBuffer());
-      const rows = wb.SheetNames.flatMap((n) => XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[n]));
+      const rows = wb.SheetNames.flatMap((n) => XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[n]!));
       novas = novas.filter((x) => x.nome !== file.name);
       novas.push({ nome: file.name, linhas: parseRows(rows), data: new Date().toLocaleString("pt-BR") });
     }
