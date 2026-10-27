@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight } from "lucide-react";
 import { CANAIS, avaliadoresPorPendencia, parseRows, type Canal, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot } from "@/lib/share";
+import { encurtarLink } from "@/lib/share.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -28,6 +30,8 @@ function Index() {
   const [avaliador, setAvaliador] = useState<string | null>(null);
   const [shared, setShared] = useState<{ data: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiando, setCopiando] = useState(false);
+  const encurtar = useServerFn(encurtarLink);
 
   useEffect(() => {
     const m = window.location.hash.match(/s=([^&]+)/);
@@ -69,13 +73,20 @@ function Index() {
   const canaisVisiveis = shared ? CANAIS.filter((c) => c === canal) : CANAIS;
 
   async function copiarLink() {
-    const code = await encodeSnapshot({
-      canal, avaliador, data: new Date().toLocaleString("pt-BR"),
-      linhas: todas.filter((p) => p.canal === canal),
-    });
-    const url = `${window.location.origin}${window.location.pathname}#s=${code}`;
-    await navigator.clipboard.writeText(url);
-    setCopied(true); setTimeout(() => setCopied(false), 2000);
+    if (copiando) return;
+    setCopiando(true);
+    try {
+      const code = await encodeSnapshot({
+        canal, avaliador, data: new Date().toLocaleString("pt-BR"),
+        linhas: todas.filter((p) => p.canal === canal),
+      });
+      const url = `${window.location.origin}${window.location.pathname}#s=${code}`;
+      const { curto } = await encurtar({ data: { url } });
+      await navigator.clipboard.writeText(curto ?? url);
+      setCopied(true); setTimeout(() => setCopied(false), 2000);
+    } finally {
+      setCopiando(false);
+    }
   }
 
   return (
@@ -89,9 +100,10 @@ function Index() {
           {!shared ? (
             <div className="flex gap-2">
               {todas.length > 0 && (
-                <button onClick={copiarLink} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                <button onClick={copiarLink} disabled={copiando}
+                  className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60">
                   {copied ? <Check className="h-4 w-4 text-primary" /> : <Link2 className="h-4 w-4" />}
-                  {copied ? "Link copiado" : `Copiar link · ${canal}`}
+                  {copiando ? "Encurtando link…" : copied ? "Link copiado" : `Copiar link · ${canal}`}
                 </button>
               )}
               <label className="glass-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
