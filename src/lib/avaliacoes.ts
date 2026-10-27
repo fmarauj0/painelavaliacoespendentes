@@ -13,7 +13,7 @@ export function canalDaFilial(filial: string): Canal | null {
   const f = filial.toUpperCase();
   if (f.includes("SEDE")) return "Sede";
   if (f.includes("FOOD")) return "Foods";
-  if (f.includes("CERRO")) return "Cerro Verde";
+  if (f.includes("CERRO VERDE")) return "Cerro Verde";
   if (f.includes("MELO")) return "Melo";
   return null;
 }
@@ -23,7 +23,8 @@ const clean = (v: unknown) => String(v ?? "").trim().replace(/\.+$/, "").replace
 export function parseRows(rows: Record<string, unknown>[]): Pendencia[] {
   const out: Pendencia[] = [];
   for (const r of rows) {
-    const canal = canalDaFilial(clean(r["Filial ABSIS"]));
+    const regional = clean(r["Regional ABSIS"]).toUpperCase();
+    const canal = regional && regional !== "CANAIS" ? null : canalDaFilial(clean(r["Filial ABSIS"]));
     const avaliador = clean(r["Avaliador"]);
     const colaborador = clean(r["Colaborador"]);
     if (!canal || !colaborador) continue;
