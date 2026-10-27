@@ -28,3 +28,38 @@ export async function decodeSnapshot(code: string): Promise<Snapshot> {
     })),
   };
 }
+
+const ENCURTADORES = [
+  {
+    nome: "is.gd",
+    pede: (url: string) => `https://is.gd/create.php?format=json&url=${encodeURIComponent(url)}`,
+    extrai: (texto: string): string | null => {
+      try { return (JSON.parse(texto) as { shorturl?: string }).shorturl ?? null; } catch { return null; }
+    },
+  },
+  {
+    nome: "tinyurl",
+    pede: (url: string) => `https://tinyurl.com/api-create.php?url=${encodeURIComponent(url)}`,
+    extrai: (texto: string): string | null => {
+      const t = texto.trim();
+      return /^https?:\/\/\S+$/.test(t) ? t : null;
+    },
+  },
+] as const;
+
+// Tenta encurtar o link em serviços públicos; devolve null se nenhum funcionar
+// (o chamador deve usar o link longo nesse caso).
+export async function encurtarCom(
+  url: string,
+  buscar: typeof fetch = fetch,
+): Promise<string | null> {
+  for (const e of ENCURTADORES) {
+    try {
+      const r = await buscar(e.pede(url), { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) continue;
+      const curto = e.extrai(await r.text());
+      if (curto) return curto;
+    } catch { /* tenta o próximo serviço */ }
+  }
+  return null;
+}

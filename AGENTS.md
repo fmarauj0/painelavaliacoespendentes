@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- O botão "Copiar link" encurta o link via server function (`src/lib/share.functions.ts` → `encurtarCom` em `src/lib/share.ts`, serviços is.gd e TinyURL com fallback para o link longo), porque encurtadores públicos não aceitam chamadas diretas do navegador (CORS).
