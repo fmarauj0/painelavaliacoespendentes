@@ -32,7 +32,7 @@ function Index() {
   useEffect(() => {
     const m = window.location.hash.match(/s=([^&]+)/);
     if (m) {
-      decodeSnapshot(m[1]).then((s) => {
+      decodeSnapshot(m[1]!).then((s) => {
         setShared({ data: s.data });
         setFontes([{ nome: "link", linhas: s.linhas, data: s.data }]);
         setCanal(s.canal as Canal);
