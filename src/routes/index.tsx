@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
-import { Upload, Users, ChevronLeft, FileSpreadsheet, X } from "lucide-react";
+import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight } from "lucide-react";
 import { CANAIS, avaliadoresPorPendencia, parseRows, type Canal, type Pendencia } from "@/lib/avaliacoes";
+import { decodeSnapshot, encodeSnapshot } from "@/lib/share";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -25,8 +26,20 @@ function Index() {
   const [fontes, setFontes] = useState<Fonte[]>([]);
   const [canal, setCanal] = useState<Canal>("Sede");
   const [avaliador, setAvaliador] = useState<string | null>(null);
+  const [shared, setShared] = useState<{ data: string } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    const m = window.location.hash.match(/s=([^&]+)/);
+    if (m) {
+      decodeSnapshot(m[1]).then((s) => {
+        setShared({ data: s.data });
+        setFontes([{ nome: "link", linhas: s.linhas, data: s.data }]);
+        setCanal(s.canal as Canal);
+        setAvaliador(s.avaliador);
+      }).catch(() => alert("Link inválido ou corrompido."));
+      return;
+    }
     try { const s = localStorage.getItem(KEY); if (s) setFontes(JSON.parse(s)); } catch {}
   }, []);
   const salvar = (f: Fonte[]) => { setFontes(f); localStorage.setItem(KEY, JSON.stringify(f)); setAvaliador(null); };
@@ -53,30 +66,59 @@ function Index() {
   const grupos = useMemo(() => avaliadoresPorPendencia(todas, canal), [todas, canal]);
   const sel = grupos.find((g) => g.nome === avaliador);
   const totalCanal = (c: Canal) => todas.filter((p) => p.canal === c).length;
+  const canaisVisiveis = shared ? CANAIS.filter((c) => c === canal) : CANAIS;
+
+  async function copiarLink() {
+    const code = await encodeSnapshot({
+      canal, avaliador, data: new Date().toLocaleString("pt-BR"),
+      linhas: todas.filter((p) => p.canal === canal),
+    });
+    const url = `${window.location.origin}${window.location.pathname}#s=${code}`;
+    await navigator.clipboard.writeText(url);
+    setCopied(true); setTimeout(() => setCopied(false), 2000);
+  }
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-6xl px-4 py-8">
-        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Avaliação de desempenho</p>
-            <h1 className="font-display text-4xl font-bold">Pendências por avaliador</h1>
-          </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm hover:opacity-90">
-            <Upload className="h-4 w-4" /> Carregar planilhas
-            <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
-              onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
-          </label>
-        </header>
+      <header className="glass sticky top-0 z-10 border-b border-border">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
+          <span className="font-display text-sm font-bold tracking-tight">
+            <span className="mr-2 inline-block h-2 w-2 rounded-full bg-primary align-middle" />
+            Avaliação de desempenho
+          </span>
+          {!shared ? (
+            <div className="flex gap-2">
+              {todas.length > 0 && (
+                <button onClick={copiarLink} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                  {copied ? <Check className="h-4 w-4 text-primary" /> : <Link2 className="h-4 w-4" />}
+                  {copied ? "Link copiado" : `Copiar link · ${canal}`}
+                </button>
+              )}
+              <label className="glass-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+                <Upload className="h-4 w-4" /> Carregar planilhas
+                <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
+                  onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
+              </label>
+            </div>
+          ) : (
+            <span className="text-xs font-medium text-muted-foreground">Versão compartilhada · dados de {shared.data}</span>
+          )}
+        </div>
+      </header>
 
-        {fontes.length > 0 && (
-          <div className="mb-6 flex flex-wrap gap-2">
+      <div className="mx-auto max-w-6xl px-5 py-12">
+        <h1 className="mb-10 text-4xl font-bold leading-[1.05] md:text-6xl">
+          Pendências por <span className="text-primary">avaliador</span>
+        </h1>
+
+        {!shared && fontes.length > 0 && (
+          <div className="mb-8 flex flex-wrap gap-2">
             {fontes.map((f) => (
-              <span key={f.nome} className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs">
+              <span key={f.nome} className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-text-secondary">
                 <FileSpreadsheet className="h-3.5 w-3.5 text-primary" />
                 {f.nome} · {f.linhas.length} linhas · {f.data}
                 <button aria-label={`Remover ${f.nome}`} onClick={() => salvar(fontes.filter((x) => x.nome !== f.nome))}>
-                  <X className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" />
+                  <X className="h-3.5 w-3.5 text-muted-foreground hover:text-primary" />
                 </button>
               </span>
             ))}
@@ -84,34 +126,41 @@ function Index() {
         )}
 
         {fontes.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed bg-card p-12 text-center text-muted-foreground">
+          <div className="rounded-[22px] border border-dashed border-border-strong bg-card p-14 text-center text-text-secondary">
             <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-primary" />
             Carregue as planilhas (ex.: Sede e Canais). Enviar um arquivo com o mesmo nome substitui o anterior.
           </div>
         ) : (
           <>
-            <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
-              {CANAIS.map((c) => (
-                <button key={c} onClick={() => { setCanal(c); setAvaliador(null); }}
-                  className={`rounded-xl border p-4 text-left transition ${canal === c ? "border-primary bg-primary text-primary-foreground shadow-lg" : "bg-card hover:border-primary"}`}>
-                  <div className="text-sm font-medium opacity-80">{c}</div>
-                  <div className="text-3xl font-bold">{totalCanal(c)}</div>
-                  <div className="text-xs opacity-70">pendências</div>
-                </button>
-              ))}
+            <div className="mb-12 grid grid-cols-2 gap-3 md:grid-cols-4">
+              {canaisVisiveis.map((c) => {
+                const on = canal === c;
+                return (
+                  <button key={c} onClick={() => { setCanal(c); setAvaliador(null); }}
+                    className={`glass-btn rounded-[14px] border p-5 text-left ${on ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-border-strong"}`}>
+                    <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider opacity-70">
+                      {c}{on && <span className="h-2 w-2 rounded-full bg-primary" />}
+                    </div>
+                    <div className="mt-2 font-display text-4xl font-bold">{totalCanal(c)}</div>
+                    <div className="text-xs opacity-60">pendências</div>
+                  </button>
+                );
+              })}
             </div>
 
             {sel ? (
               <section>
-                <button onClick={() => setAvaliador(null)} className="mb-4 inline-flex items-center gap-1 text-sm text-primary hover:underline">
-                  <ChevronLeft className="h-4 w-4" /> Voltar aos avaliadores de {canal}
+                <button onClick={() => setAvaliador(null)} className="mb-5 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
+                  <ChevronLeft className="h-4 w-4" /> Avaliadores de {canal}
                 </button>
-                <h2 className="text-2xl font-bold">{sel.nome}</h2>
-                <p className="mb-4 text-muted-foreground">{sel.itens.length} avaliado(s) pendente(s)</p>
-                <ol className="divide-y rounded-xl border bg-card">
+                <h2 className="text-3xl font-bold md:text-4xl">{sel.nome}</h2>
+                <p className="mb-6 mt-1 text-sm font-medium text-muted-foreground">
+                  <span className="font-bold text-primary">{sel.itens.length}</span> avaliado(s) pendente(s)
+                </p>
+                <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
                   {sel.itens.map((p, i) => (
-                    <li key={p.matricula + i} className="flex items-center justify-between gap-4 px-4 py-3">
-                      <span><span className="mr-3 text-xs text-muted-foreground">{i + 1}.</span><span className="font-medium">{p.colaborador}</span></span>
+                    <li key={p.matricula + i} className="flex items-center justify-between gap-4 bg-background px-5 py-3.5">
+                      <span><span className="mr-4 font-display text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span><span className="font-medium">{p.colaborador}</span></span>
                       <span className="text-right text-xs text-muted-foreground">{p.cargo}<br />Mat. {p.matricula}</span>
                     </li>
                   ))}
@@ -119,15 +168,20 @@ function Index() {
               </section>
             ) : (
               <section>
-                <h2 className="mb-1 text-xl font-bold">{canal}: {grupos.length} avaliador(es) com pendências</h2>
-                <p className="mb-4 text-sm text-muted-foreground">Ordenado por quem tem mais avaliações pendentes</p>
-                {grupos.length === 0 ? <p className="text-muted-foreground">Nenhuma pendência neste canal 🎉</p> : (
+                <h2 className="text-3xl font-bold md:text-4xl"><span className="mr-2 text-primary">01 /</span>{canal}</h2>
+                <p className="mb-6 mt-1 text-sm font-medium text-muted-foreground">
+                  {grupos.length} avaliador(es) com pendências · ordenado por quem tem mais
+                </p>
+                {grupos.length === 0 ? <p className="text-text-secondary">Nenhuma pendência neste canal.</p> : (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {grupos.map((g) => (
                       <button key={g.nome} onClick={() => setAvaliador(g.nome)}
-                        className="flex items-center justify-between gap-3 rounded-xl border bg-card p-4 text-left hover:border-primary hover:shadow-md">
-                        <span className="flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4 shrink-0 text-primary" />{g.nome}</span>
-                        <span className="rounded-full bg-accent px-2.5 py-0.5 text-sm font-bold text-accent-foreground">{g.itens.length}</span>
+                        className="glass-btn group flex items-center justify-between gap-3 rounded-[14px] border border-border bg-background p-4 text-left hover:border-border-strong">
+                        <span className="text-sm font-semibold">{g.nome}</span>
+                        <span className="flex items-center gap-2">
+                          <span className="rounded-full bg-accent px-2.5 py-0.5 font-display text-sm font-bold text-accent-foreground">{g.itens.length}</span>
+                          <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+                        </span>
                       </button>
                     ))}
                   </div>
