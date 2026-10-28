@@ -1,9 +1,19 @@
 /**
- * Mensagem do Teams para o avaliador, com o primeiro nome substituído e a lista de pendências.
- * O "prazo já está acabando" vai em negrito: o texto HTML é colado com formatação no Teams.
+ * Mensagem do Teams para o avaliador, montada a partir de um modelo editável.
+ * Marcadores: {nome} (primeiro nome), {lista} (pendentes numerados), {total}.
+ * Texto entre *asteriscos* vira negrito no HTML colado no Teams.
  */
 const esc = (s: string) =>
   s.replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;");
+
+export const MODELO_PADRAO =
+  "Tudo bem, {nome}? Estamos correndo com as avaliações de destaque e o *prazo já está acabando*, essas pessoas fazem parte do seu time ou precisa tirar/incluir alguem?\n\n{lista}";
+
+export const MODELO_KEY = "mensagem-modelo-v1";
+
+export function carregarModelo(): string {
+  try { return localStorage.getItem(MODELO_KEY) || MODELO_PADRAO; } catch { return MODELO_PADRAO; }
+}
 
 /** Primeiro nome apenas, com somente a primeira letra em maiúscula. */
 export function primeiroNome(nomeCompleto: string) {
@@ -14,19 +24,24 @@ export function primeiroNome(nomeCompleto: string) {
 export function montarMensagemAvaliador(
   nomeAvaliador: string,
   itens: { colaborador: string }[],
+  modelo: string = MODELO_PADRAO,
 ): { texto: string; html: string } {
-  const frase = `Tudo bem, ${primeiroNome(nomeAvaliador)}? Estamos correndo com as avaliações de destaque e o prazo já está acabando, essas pessoas fazem parte do seu time ou precisa tirar/incluir alguem?`;
-  const lista = itens
-    .map((p, i) => `${String(i + 1).padStart(2, "0")}. ${p.colaborador}`)
-    .join("\n");
+  const nome = primeiroNome(nomeAvaliador);
+  const total = String(itens.length);
+  const linhas = itens.map((p, i) => `${String(i + 1).padStart(2, "0")}. ${p.colaborador}`);
 
-  const texto = `${frase}\n\n${lista}`;
+  const texto = modelo
+    .replace(/\{nome\}/g, nome)
+    .replace(/\{total\}/g, total)
+    .replace(/\{lista\}/g, linhas.join("\n"))
+    .replace(/\*([^*\n]+)\*/g, "$1");
 
-  const listaHtml = itens.map((p) => `<li>${esc(p.colaborador)}</li>`).join("");
-  const html = `<p>${esc(frase).replace(
-    "prazo já está acabando",
-    "<b>prazo já está acabando</b>",
-  )}</p><ol>${listaHtml}</ol>`;
+  const html = esc(modelo)
+    .replace(/\{nome\}/g, esc(nome))
+    .replace(/\{total\}/g, total)
+    .replace(/\{lista\}/g, linhas.map(esc).join("<br>"))
+    .replace(/\*([^*\n]+)\*/g, "<b>$1</b>")
+    .replace(/\n/g, "<br>");
 
   return { texto, html };
 }
