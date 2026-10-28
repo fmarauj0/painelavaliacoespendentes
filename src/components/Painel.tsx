@@ -164,9 +164,14 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                   <ChevronLeft className="h-4 w-4" /> Avaliadores de {canal}
                 </button>
                 <h2 className="text-3xl font-bold md:text-4xl">{sel.nome}</h2>
-                <p className="mb-6 mt-1 text-sm font-medium text-muted-foreground">
+                <p className="mb-4 mt-1 text-sm font-medium text-muted-foreground">
                   <span className="font-bold text-primary">{sel.itens.length}</span> avaliado(s) pendente(s)
                 </p>
+                <button onClick={copiarMensagem}
+                  className="glass glass-btn mb-6 inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                  {msgCopiada ? <Check className="h-4 w-4 text-primary" /> : <MessageSquare className="h-4 w-4" />}
+                  {msgCopiada ? "Mensagem copiada" : "Copiar mensagem"}
+                </button>
                 <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
                   {sel.itens.map((p, i) => (
                     <li key={p.matricula + i} className="flex items-center justify-between gap-4 bg-background px-5 py-3.5">
