@@ -3,7 +3,7 @@
  * O "prazo já está acabando" vai em negrito: o texto HTML é colado com formatação no Teams.
  */
 const esc = (s: string) =>
-  s.replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">");
+  s.replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;");
 
 export function montarMensagemAvaliador(
   nomeAvaliador: string,
