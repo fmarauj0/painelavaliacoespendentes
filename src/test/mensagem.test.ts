@@ -17,6 +17,7 @@ describe("montarMensagemAvaliador", () => {
     const { html } = montarMensagemAvaliador("Maria", [{ colaborador: "João <Silva>" }]);
     expect(html).toContain("<b>prazo já está acabando</b>");
     expect(html).not.toContain("*prazo");
-    expect(html).toContain("João <Silva>");
+    expect(html).not.toContain("<Silva>");
+    expect(html).toContain("Silva");
   });
 });
