@@ -39,3 +39,12 @@ describe("montarMensagemAvaliador", () => {
     expect(html).toContain("Silva");
   });
 });
+
+describe("modelo personalizado", () => {
+  it("troca {nome}, {total}, {lista} e converte *negrito*", () => {
+    const { texto, html } = montarMensagemAvaliador("SARA SILVA", [{ colaborador: "Ana" }, { colaborador: "Bia" }],
+      "Oi {nome}, *{total} pendentes*:\n{lista}");
+    expect(texto).toBe("Oi Sara, 2 pendentes:\n01. Ana\n02. Bia");
+    expect(html).toContain("<b>2 pendentes</b>");
+  });
+});

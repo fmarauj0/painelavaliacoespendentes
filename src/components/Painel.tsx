@@ -2,11 +2,12 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
-import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare } from "lucide-react";
+import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil } from "lucide-react";
 import { avaliadoresPorPendencia, parseRows, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
-import { montarMensagemAvaliador, copiarRico } from "@/lib/mensagem";
+import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO } from "@/lib/mensagem";
+import { EditorMensagem } from "@/components/EditorMensagem";
 
 interface Fonte { nome: string; linhas: Pendencia[]; data: string }
 const KEY = "avaliacoes-fontes-v1";
@@ -19,9 +20,12 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
   const [copied, setCopied] = useState(false);
   const [copiando, setCopiando] = useState(false);
   const [msgCopiada, setMsgCopiada] = useState(false);
+  const [modelo, setModelo] = useState(MODELO_PADRAO);
+  const [editando, setEditando] = useState(false);
   const encurtar = useServerFn(encurtarLink);
 
   useEffect(() => {
+    setModelo(carregarModelo());
     const m = window.location.hash.match(/s=([^&]+)/);
     if (m) {
       decodeSnapshot(m[1]!).then((s) => {
@@ -79,13 +83,14 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
 
   async function copiarMensagem() {
     if (!sel) return;
-    const { texto, html } = montarMensagemAvaliador(sel.nome, sel.itens);
+    const { texto, html } = montarMensagemAvaliador(sel.nome, sel.itens, modelo);
     await copiarRico(texto, html);
     setMsgCopiada(true); setTimeout(() => setMsgCopiada(false), 2000);
   }
 
   return (
     <main className="min-h-screen bg-background text-foreground">
+      {editando && <EditorMensagem modelo={modelo} onSalvar={setModelo} onFechar={() => setEditando(false)} />}
       <header className="glass sticky top-0 z-10 border-b border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
           <span className="font-display text-sm font-bold tracking-tight">
@@ -101,6 +106,9 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                   {copiando ? "Encurtando link…" : copied ? "Link copiado" : `Copiar link · ${canal}`}
                 </button>
               )}
+              <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                <Pencil className="h-4 w-4" /> Editar mensagem
+              </button>
               <label className="glass-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
                 <Upload className="h-4 w-4" /> Carregar planilhas
                 <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
