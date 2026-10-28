@@ -1,15 +1,21 @@
 /**
- * Mensagem do Teams para o avaliador, com nome substituído e a lista de pendências.
+ * Mensagem do Teams para o avaliador, com o primeiro nome substituído e a lista de pendências.
  * O "prazo já está acabando" vai em negrito: o texto HTML é colado com formatação no Teams.
  */
 const esc = (s: string) =>
   s.replace(/&/g, "\u0026amp;").replace(/</g, "\u0026lt;").replace(/>/g, "\u0026gt;");
 
+/** Primeiro nome apenas, com somente a primeira letra em maiúscula. */
+export function primeiroNome(nomeCompleto: string) {
+  const primeiro = nomeCompleto.trim().split(/\s+/)[0] ?? "";
+  return primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase();
+}
+
 export function montarMensagemAvaliador(
   nomeAvaliador: string,
   itens: { colaborador: string }[],
 ): { texto: string; html: string } {
-  const frase = `Tudo bem, ${nomeAvaliador}? Estamos correndo com as avaliações de destaque e o prazo já está acabando, essas pessoas fazem parte do seu time ou precisa tirar/incluir alguem?`;
+  const frase = `Tudo bem, ${primeiroNome(nomeAvaliador)}? Estamos correndo com as avaliações de destaque e o prazo já está acabando, essas pessoas fazem parte do seu time ou precisa tirar/incluir alguem?`;
   const lista = itens
     .map((p, i) => `${String(i + 1).padStart(2, "0")}. ${p.colaborador}`)
     .join("\n");
@@ -20,7 +26,7 @@ export function montarMensagemAvaliador(
   const html = `<p>${esc(frase).replace(
     "prazo já está acabando",
     "<b>prazo já está acabando</b>",
-  )}</p><p>Lista de pendências:</p><ol>${listaHtml}</ol>`;
+  )}</p><ol>${listaHtml}</ol>`;
 
   return { texto, html };
 }
