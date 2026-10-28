@@ -2,10 +2,11 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
-import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight } from "lucide-react";
+import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare } from "lucide-react";
 import { avaliadoresPorPendencia, parseRows, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
+import { montarMensagemAvaliador, copiarRico } from "@/lib/mensagem";
 
 interface Fonte { nome: string; linhas: Pendencia[]; data: string }
 const KEY = "avaliacoes-fontes-v1";
@@ -17,6 +18,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
   const [shared, setShared] = useState<{ data: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [copiando, setCopiando] = useState(false);
+  const [msgCopiada, setMsgCopiada] = useState(false);
   const encurtar = useServerFn(encurtarLink);
 
   useEffect(() => {
@@ -73,6 +75,13 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
     } finally {
       setCopiando(false);
     }
+  }
+
+  async function copiarMensagem() {
+    if (!sel) return;
+    const { texto, html } = montarMensagemAvaliador(sel.nome, sel.itens);
+    await copiarRico(texto, html);
+    setMsgCopiada(true); setTimeout(() => setMsgCopiada(false), 2000);
   }
 
   return (
