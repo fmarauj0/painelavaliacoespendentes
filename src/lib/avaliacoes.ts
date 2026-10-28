@@ -1,12 +1,18 @@
 export type Canal = "Sede" | "Foods" | "Cerro Verde" | "Melo";
 export const CANAIS: Canal[] = ["Sede", "Foods", "Cerro Verde", "Melo"];
 
+export const FILIAIS_NORTE = [
+  "DUQUE", "IBIPORA", "JK LONDRINA", "MADRE LEONIA", "MAX CAMBE", "MAX NORTE", "MAX PIONEIRO",
+  "MAX ROLANDIA", "MAX TIRADENT", "POSTO ROLAND", "QUINTINO", "REGIAO SUL", "SAUL", "SAWADE",
+] as const;
+
 export interface Pendencia {
   colaborador: string;
   matricula: string;
   cargo: string;
   avaliador: string;
-  canal: Canal;
+  /** Aba do painel: um canal (Sede, Foods…) ou uma filial da Regional PR Norte. */
+  canal: string;
 }
 
 export function canalDaFilial(filial: string): Canal | null {
@@ -18,13 +24,23 @@ export function canalDaFilial(filial: string): Canal | null {
   return null;
 }
 
+/** Decide a aba de uma linha: canais (regional CANAIS) ou filial listada da PR NORTE. */
+export function abaDaLinha(regional: string, filial: string): string | null {
+  const r = regional.toUpperCase();
+  if (r === "PR NORTE") {
+    const f = filial.toUpperCase();
+    return (FILIAIS_NORTE as readonly string[]).includes(f) ? f : null;
+  }
+  if (r && r !== "CANAIS") return null;
+  return canalDaFilial(filial);
+}
+
 const clean = (v: unknown) => String(v ?? "").trim().replace(/\.+$/, "").replace(/\s+/g, " ");
 
 export function parseRows(rows: Record<string, unknown>[]): Pendencia[] {
   const out: Pendencia[] = [];
   for (const r of rows) {
-    const regional = clean(r["Regional ABSIS"]).toUpperCase();
-    const canal = regional && regional !== "CANAIS" ? null : canalDaFilial(clean(r["Filial ABSIS"]));
+    const canal = abaDaLinha(clean(r["Regional ABSIS"]), clean(r["Filial ABSIS"]));
     const avaliador = clean(r["Avaliador"]);
     const colaborador = clean(r["Colaborador"]);
     if (!canal || !colaborador) continue;
@@ -39,7 +55,7 @@ export function parseRows(rows: Record<string, unknown>[]): Pendencia[] {
   return out;
 }
 
-export function avaliadoresPorPendencia(data: Pendencia[], canal: Canal) {
+export function avaliadoresPorPendencia(data: Pendencia[], canal: string) {
   const map = new Map<string, Pendencia[]>();
   for (const p of data) {
     if (p.canal !== canal) continue;
