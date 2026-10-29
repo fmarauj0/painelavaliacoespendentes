@@ -95,7 +95,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
           <span className="font-display text-sm font-bold tracking-tight">
             <span className="mr-2 inline-block h-2 w-2 rounded-full bg-primary align-middle" />
-            Avaliação de desempenho · {titulo}
+            Avaliação de destaque · {titulo}
           </span>
           {!shared ? (
             <div className="flex flex-wrap gap-2">
