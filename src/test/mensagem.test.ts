@@ -48,3 +48,17 @@ describe("modelo personalizado", () => {
     expect(html).toContain("<b>2 pendentes</b>");
   });
 });
+
+import { emailTeams, linkTeams } from "@/lib/mensagem";
+describe("linkTeams", () => {
+  it("acha o e-mail ignorando caixa, acentos e espaços", () => {
+    expect(emailTeams("  abdão ferreira  da silva junior")).toBe("ajuniorc@muffato.com.br");
+  });
+  it("coloca a mensagem codificada no link", () => {
+    expect(linkTeams("ABIEL ISMAEL DUARTE DOS SANTOS", "Oi & tchau")).toBe(
+      "https://teams.microsoft.com/l/chat/0/0?users=aisantos%40muffato.com.br&message=Oi%20%26%20tchau");
+  });
+  it("nome desconhecido não gera link", () => {
+    expect(linkTeams("FULANO INEXISTENTE", "x")).toBeNull();
+  });
+});

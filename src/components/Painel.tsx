@@ -6,7 +6,7 @@ import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, Me
 import { avaliadoresPorPendencia, parseRows, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
-import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO } from "@/lib/mensagem";
+import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams } from "@/lib/mensagem";
 import { EditorMensagem } from "@/components/EditorMensagem";
 
 interface Fonte { nome: string; linhas: Pendencia[]; data: string }
@@ -86,6 +86,15 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
     const { texto, html } = montarMensagemAvaliador(sel.nome, sel.itens, modelo);
     await copiarRico(texto, html);
     setMsgCopiada(true); setTimeout(() => setMsgCopiada(false), 2000);
+  }
+
+  function abrirTeams() {
+    if (!sel) return;
+    const { texto, html } = montarMensagemAvaliador(sel.nome, sel.itens, modelo);
+    const link = linkTeams(sel.nome, texto);
+    if (!link) return;
+    window.open(link, "_blank", "noopener");
+    copiarRico(texto, html).catch(() => {});
   }
 
   return (
@@ -175,11 +184,23 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 <p className="mb-4 mt-1 text-sm font-medium text-muted-foreground">
                   <span className="font-bold text-primary">{sel.itens.length}</span> avaliado(s) pendente(s)
                 </p>
+                <div className="mb-6 flex flex-wrap gap-2">
                 <button onClick={copiarMensagem}
-                  className="glass glass-btn mb-6 inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                  className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
                   {msgCopiada ? <Check className="h-4 w-4 text-primary" /> : <MessageSquare className="h-4 w-4" />}
                   {msgCopiada ? "Mensagem copiada" : "Copiar mensagem"}
                 </button>
+                {emailTeams(sel.nome) ? (
+                  <button onClick={abrirTeams}
+                    className="glass-btn inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+                    <ArrowUpRight className="h-4 w-4" /> Abrir no Teams
+                  </button>
+                ) : (
+                  <button disabled className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-muted-foreground opacity-60">
+                    Sem link do Teams
+                  </button>
+                )}
+                </div>
                 <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
                   {sel.itens.map((p, i) => (
                     <li key={p.matricula + i} className="flex items-center justify-between gap-4 bg-background px-5 py-3.5">
