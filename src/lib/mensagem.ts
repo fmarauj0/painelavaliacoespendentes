@@ -58,3 +58,21 @@ export async function copiarRico(texto: string, html: string) {
     await navigator.clipboard.writeText(texto);
   }
 }
+
+import { TEAMS_EMAILS } from "@/lib/teams-links";
+
+const normalizar = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toUpperCase();
+
+const EMAILS_NORM = new Map(Object.entries(TEAMS_EMAILS).map(([n, e]) => [normalizar(n), e]));
+
+export function emailTeams(nome: string): string | null {
+  return EMAILS_NORM.get(normalizar(nome)) ?? null;
+}
+
+/** Link do Teams que abre a conversa com a mensagem já escrita (sem enviar). */
+export function linkTeams(nome: string, texto: string): string | null {
+  const email = emailTeams(nome);
+  if (!email) return null;
+  return `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}&message=${encodeURIComponent(texto)}`;
+}
