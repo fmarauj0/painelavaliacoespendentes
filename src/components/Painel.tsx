@@ -6,7 +6,7 @@ import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, Me
 import { avaliadoresPorPendencia, parseRows, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
-import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams } from "@/lib/mensagem";
+import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, salvarLinkManual } from "@/lib/mensagem";
 import { EditorMensagem } from "@/components/EditorMensagem";
 
 interface Fonte { nome: string; linhas: Pendencia[]; data: string }
@@ -22,6 +22,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
   const [msgCopiada, setMsgCopiada] = useState(false);
   const [modelo, setModelo] = useState(MODELO_PADRAO);
   const [editando, setEditando] = useState(false);
+  const [, setVersaoLinks] = useState(0);
   const encurtar = useServerFn(encurtarLink);
 
   useEffect(() => {
@@ -196,8 +197,14 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                     <ArrowUpRight className="h-4 w-4" /> Abrir no Teams
                   </button>
                 ) : (
-                  <button disabled className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-xl border border-border px-5 text-sm font-semibold text-muted-foreground opacity-60">
-                    Sem link do Teams
+                  <button onClick={() => {
+                      const v = window.prompt(`Cole o link do Teams (ou o e-mail) de ${sel.nome}:`);
+                      if (v == null) return;
+                      if (salvarLinkManual(sel.nome, v)) setVersaoLinks((x) => x + 1);
+                      else alert("Link inválido. Use um link do Teams com users=... ou um e-mail.");
+                    }}
+                    className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl border border-dashed border-border-strong px-5 text-sm font-semibold text-muted-foreground">
+                    <Link2 className="h-4 w-4" /> Sem link do Teams · colar link
                   </button>
                 )}
                 </div>

@@ -62,3 +62,17 @@ describe("linkTeams", () => {
     expect(linkTeams("FULANO INEXISTENTE", "x")).toBeNull();
   });
 });
+
+import { extrairEmailTeams, salvarLinkManual } from "@/lib/mensagem";
+describe("link manual do Teams", () => {
+  it("extrai o e-mail de um link colado ou aceita o e-mail direto", () => {
+    expect(extrairEmailTeams("https://teams.microsoft.com/l/chat/0/0?users=Fulano@muffato.com.br")).toBe("fulano@muffato.com.br");
+    expect(extrairEmailTeams("fulano@muffato.com.br")).toBe("fulano@muffato.com.br");
+    expect(extrairEmailTeams("qualquer coisa")).toBeNull();
+  });
+  it("salva o link e passa a gerar a conversa para aquele avaliador", () => {
+    expect(linkTeams("FULANO MANUAL", "x")).toBeNull();
+    salvarLinkManual("Fulano Manual", "https://teams.microsoft.com/l/chat/0/0?users=fm@muffato.com.br");
+    expect(emailTeams("FULANO MANUAL")).toBe("fm@muffato.com.br");
+  });
+});

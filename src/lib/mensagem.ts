@@ -66,8 +66,32 @@ const normalizar = (s: string) =>
 
 const EMAILS_NORM = new Map(Object.entries(TEAMS_EMAILS).map(([n, e]) => [normalizar(n), e]));
 
+export const MANUAL_KEY = "teams-manual-v1";
+
+function lerManuais(): Record<string, string> {
+  try { return JSON.parse(localStorage.getItem(MANUAL_KEY) || "{}"); } catch { return {}; }
+}
+
+/** Aceita um link do Teams (users=...) ou um e-mail direto. */
+export function extrairEmailTeams(entrada: string): string | null {
+  const t = entrada.trim();
+  const m = t.match(/users=([^&\s]+)/);
+  const e = decodeURIComponent(m ? m[1]! : t).split(",")[0]!.trim();
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e.toLowerCase() : null;
+}
+
+/** Salva o link colado manualmente para o avaliador; devolve o e-mail ou null se inválido. */
+export function salvarLinkManual(nome: string, entrada: string): string | null {
+  const email = extrairEmailTeams(entrada);
+  if (!email) return null;
+  const m = lerManuais(); m[normalizar(nome)] = email;
+  localStorage.setItem(MANUAL_KEY, JSON.stringify(m));
+  return email;
+}
+
 export function emailTeams(nome: string): string | null {
-  return EMAILS_NORM.get(normalizar(nome)) ?? null;
+  const n = normalizar(nome);
+  return EMAILS_NORM.get(n) ?? (typeof localStorage !== "undefined" ? lerManuais()[n] : undefined) ?? null;
 }
 
 /** Link do Teams que abre a conversa com a mensagem já escrita (sem enviar). */
