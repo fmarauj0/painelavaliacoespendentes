@@ -29,6 +29,22 @@ export async function decodeSnapshot(code: string): Promise<Snapshot> {
   };
 }
 
+// Marca na URL qual avaliador está aberto: #a=<canal>|<avaliador>.
+// Quando o link já carrega um snapshot (#s=...), a marca é anexada a ele.
+export function marcarAvaliadorNoHash(hash: string, canal: string, avaliador: string) {
+  const alvo = `a=${encodeURIComponent(`${canal}|${avaliador}`)}`;
+  const s = hash.match(/s=([^&]+)/);
+  return s ? `#s=${s[1]}&${alvo}` : `#${alvo}`;
+}
+
+export function lerAvaliadorDoHash(hash: string): { canal: string; avaliador: string } | null {
+  const m = hash.match(/(?:^#|&)a=([^&]+)/);
+  if (!m) return null;
+  const [canal, avaliador] = decodeURIComponent(m[1]!).split("|");
+  if (!canal || !avaliador) return null;
+  return { canal, avaliador };
+}
+
 const ENCURTADORES = [
   {
     nome: "is.gd",

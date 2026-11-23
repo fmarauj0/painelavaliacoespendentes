@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil } from "lucide-react";
 import { avaliadoresPorPendencia, parseRows, type Pendencia } from "@/lib/avaliacoes";
-import { decodeSnapshot, encodeSnapshot } from "@/lib/share";
+import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, marcarAvaliadorNoHash } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
 import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, salvarLinkManual } from "@/lib/mensagem";
 import { EditorMensagem } from "@/components/EditorMensagem";
@@ -27,17 +27,19 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
 
   useEffect(() => {
     setModelo(carregarModelo());
+    const alvo = lerAvaliadorDoHash(window.location.hash);
     const m = window.location.hash.match(/s=([^&]+)/);
     if (m) {
       decodeSnapshot(m[1]!).then((s) => {
         setShared({ data: s.data });
         setFontes([{ nome: "link", linhas: s.linhas, data: s.data }]);
-        setCanal(s.canal);
-        setAvaliador(s.avaliador);
+        setCanal(alvo?.canal ?? s.canal);
+        setAvaliador(alvo ? alvo.avaliador : s.avaliador);
       }).catch(() => alert("Link inválido ou corrompido."));
       return;
     }
     try { const s = localStorage.getItem(KEY); if (s) setFontes(JSON.parse(s)); } catch {}
+    if (alvo) { setCanal(alvo.canal); setAvaliador(alvo.avaliador); }
   }, []);
   const salvar = (f: Fonte[]) => { setFontes(f); localStorage.setItem(KEY, JSON.stringify(f)); setAvaliador(null); };
 
@@ -64,6 +66,11 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
   const sel = grupos.find((g) => g.nome === avaliador);
   const totalCanal = (c: string) => todas.filter((p) => p.canal === c).length;
   const canaisVisiveis = shared ? abas.filter((c) => c === canal) : abas;
+
+  function linkAvaliador(nome: string) {
+    const hash = marcarAvaliadorNoHash(window.location.hash, canal, nome);
+    return `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+  }
 
   async function copiarLink() {
     if (copiando) return;
@@ -226,14 +233,14 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 {grupos.length === 0 ? <p className="text-text-secondary">Nenhuma pendência neste canal.</p> : (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {grupos.map((g) => (
-                      <button key={g.nome} onClick={() => setAvaliador(g.nome)}
-                        className="glass-btn group flex items-center justify-between gap-3 rounded-[14px] border border-border bg-background p-4 text-left hover:border-border-strong">
+                      <a key={g.nome} href={linkAvaliador(g.nome)} target="_blank" rel="noopener"
+                        className="glass-btn group flex items-center justify-between gap-3 rounded-[14px] border border-border bg-background p-4 text-left text-foreground no-underline hover:border-border-strong">
                         <span className="text-sm font-semibold">{g.nome}</span>
                         <span className="flex items-center gap-2">
                           <span className="rounded-full bg-accent px-2.5 py-0.5 font-display text-sm font-bold text-accent-foreground">{g.itens.length}</span>
                           <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
                         </span>
-                      </button>
+                      </a>
                     ))}
                   </div>
                 )}
