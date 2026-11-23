@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Painel } from "@/components/Painel";
 import { CANAIS } from "@/lib/avaliacoes";
+import { validarSelecaoAvaliador } from "@/lib/share";
 
 export const Route = createFileRoute("/")({
+  validateSearch: validarSelecaoAvaliador,
   head: () => ({
     meta: [
       { title: "Painel de Avaliações Pendentes" },

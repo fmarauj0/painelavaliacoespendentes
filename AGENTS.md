@@ -10,3 +10,4 @@
 <!-- LOVABLE:END -->
 
 - O botão "Copiar link" encurta o link via server function (`src/lib/share.functions.ts` → `encurtarCom` em `src/lib/share.ts`, serviços is.gd e TinyURL com fallback para o link longo), porque encurtadores públicos não aceitam chamadas diretas do navegador (CORS).
+- Evaluator tabs use validated canal/avaliador search parameters on both dashboard routes; keep snapshot hashes and legacy evaluator hashes readable so direct tab loads retain their selection.

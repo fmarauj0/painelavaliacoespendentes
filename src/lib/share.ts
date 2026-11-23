@@ -45,6 +45,20 @@ export function lerAvaliadorDoHash(hash: string): { canal: string; avaliador: st
   return { canal, avaliador };
 }
 
+export function validarSelecaoAvaliador(search: Record<string, unknown>): { canal?: string; avaliador?: string } {
+  return {
+    ...(typeof search['canal'] === 'string' ? { canal: search['canal'] } : {}),
+    ...(typeof search['avaliador'] === 'string' ? { avaliador: search['avaliador'] } : {}),
+  };
+}
+
+export function linkParaAvaliador(endereco: string, canal: string, avaliador: string) {
+  const url = new URL(endereco);
+  url.searchParams.set('canal', canal);
+  url.searchParams.set('avaliador', avaliador);
+  return url.href;
+}
+
 const ENCURTADORES = [
   {
     nome: "is.gd",

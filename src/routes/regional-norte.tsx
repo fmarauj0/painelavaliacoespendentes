@@ -1,8 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Painel } from "@/components/Painel";
 import { FILIAIS_NORTE } from "@/lib/avaliacoes";
+import { validarSelecaoAvaliador } from "@/lib/share";
 
 export const Route = createFileRoute("/regional-norte")({
+  validateSearch: validarSelecaoAvaliador,
   head: () => ({
     meta: [
       { title: "Regional Norte · Avaliações Pendentes" },

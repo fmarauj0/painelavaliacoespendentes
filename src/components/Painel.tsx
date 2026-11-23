@@ -1,10 +1,10 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil } from "lucide-react";
 import { avaliadoresPorPendencia, parseRows, type Pendencia } from "@/lib/avaliacoes";
-import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, marcarAvaliadorNoHash } from "@/lib/share";
+import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
 import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, salvarLinkManual } from "@/lib/mensagem";
 import { EditorMensagem } from "@/components/EditorMensagem";
@@ -14,7 +14,7 @@ const KEY = "avaliacoes-fontes-v1";
 
 export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titulo: string; outra: { to: "/" | "/regional-norte"; label: string } }) {
   const [fontes, setFontes] = useState<Fonte[]>([]);
-  const [canal, setCanal] = useState<string>(abas[0]!);
+  const [canal, setCanal] = useState<string>(abas[0] ?? "");
   const [avaliador, setAvaliador] = useState<string | null>(null);
   const [shared, setShared] = useState<{ data: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -24,13 +24,17 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
   const [editando, setEditando] = useState(false);
   const [, setVersaoLinks] = useState(0);
   const encurtar = useServerFn(encurtarLink);
+  const search = useSearch({ strict: false });
 
   useEffect(() => {
     setModelo(carregarModelo());
-    const alvo = lerAvaliadorDoHash(window.location.hash);
+    const alvo = search.canal && search.avaliador
+      ? { canal: search.canal, avaliador: search.avaliador }
+      : lerAvaliadorDoHash(window.location.hash);
     const m = window.location.hash.match(/s=([^&]+)/);
-    if (m) {
-      decodeSnapshot(m[1]!).then((s) => {
+    const code = m?.[1];
+    if (code) {
+      decodeSnapshot(code).then((s) => {
         setShared({ data: s.data });
         setFontes([{ nome: "link", linhas: s.linhas, data: s.data }]);
         setCanal(alvo?.canal ?? s.canal);
@@ -40,7 +44,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
     }
     try { const s = localStorage.getItem(KEY); if (s) setFontes(JSON.parse(s)); } catch {}
     if (alvo) { setCanal(alvo.canal); setAvaliador(alvo.avaliador); }
-  }, []);
+  }, [search.canal, search.avaliador]);
   const salvar = (f: Fonte[]) => { setFontes(f); localStorage.setItem(KEY, JSON.stringify(f)); setAvaliador(null); };
 
   async function onFiles(files: FileList | null) {
@@ -68,8 +72,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
   const canaisVisiveis = shared ? abas.filter((c) => c === canal) : abas;
 
   function linkAvaliador(nome: string) {
-    const hash = marcarAvaliadorNoHash(window.location.hash, canal, nome);
-    return `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+    return linkParaAvaliador(window.location.href, canal, nome);
   }
 
   async function copiarLink() {

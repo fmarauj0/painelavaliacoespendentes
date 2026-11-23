@@ -1,6 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { lerAvaliadorDoHash, marcarAvaliadorNoHash } from "@/lib/share";
+import { lerAvaliadorDoHash, marcarAvaliadorNoHash, linkParaAvaliador, validarSelecaoAvaliador } from "@/lib/share";
+
+describe('Seleção de avaliador preservada na nova guia', () => {
+  it('abre o canal e avaliador corretos mesmo sem o fragmento da URL', () => {
+    const url = new URL(linkParaAvaliador('https://painelavaliacoespendentes.lovable.app/', 'Foods', 'ÂNGELA GOMES VIEIRA'));
+    expect(url.hash).toBe('');
+    expect(validarSelecaoAvaliador(Object.fromEntries(url.searchParams))).toEqual({ canal: 'Foods', avaliador: 'ÂNGELA GOMES VIEIRA' });
+  });
+
+  it('preserva a página Regional Norte e os dados compartilhados', () => {
+    const url = new URL(linkParaAvaliador('https://painelavaliacoespendentes.lovable.app/regional-norte#s=CODE123', 'DUQUE', 'GESTOR NORTE'));
+    expect(url.pathname).toBe('/regional-norte');
+    expect(url.hash).toBe('#s=CODE123');
+    expect(validarSelecaoAvaliador(Object.fromEntries(url.searchParams))).toEqual({ canal: 'DUQUE', avaliador: 'GESTOR NORTE' });
+  });
+});
 
 describe("Marca de avaliador na URL (abre em nova guia)", () => {
   it("monta #a=<canal>|<avaliador> a partir de uma URL sem marca", () => {
