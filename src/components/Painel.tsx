@@ -8,6 +8,7 @@ import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador }
 import { encurtarLink } from "@/lib/share.functions";
 import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, salvarLinkManual } from "@/lib/mensagem";
 import { EditorMensagem } from "@/components/EditorMensagem";
+import { BotaoExportarContatosTeams } from "@/components/BotaoExportarContatosTeams";
 
 interface Fonte { nome: string; linhas: Pendencia[]; data: string }
 const KEY = "avaliacoes-fontes-v1";
@@ -119,6 +120,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
           </span>
           {!shared ? (
             <div className="flex flex-wrap gap-2">
+              <BotaoExportarContatosTeams />
               {todas.length > 0 && (
                 <button onClick={copiarLink} disabled={copiando}
                   className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60">
@@ -129,6 +131,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
               <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
                 <Pencil className="h-4 w-4" /> Editar mensagem
               </button>
+              <BotaoExportarContatosTeams />
               <label className="glass-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
                 <Upload className="h-4 w-4" /> Carregar planilhas
                 <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
