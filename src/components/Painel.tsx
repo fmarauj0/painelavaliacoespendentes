@@ -130,6 +130,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
               <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
                 <Pencil className="h-4 w-4" /> Editar mensagem
               </button>
+              <BotaoExportarContatosTeams />
               <label className="glass-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
                 <Upload className="h-4 w-4" /> Carregar planilhas
                 <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
