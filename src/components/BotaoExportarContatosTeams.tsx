@@ -1,14 +1,17 @@
-import { Download } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { Download, Check } from "lucide-react";
 import { baixarContatosTeams } from "@/lib/teams-contacts-export";
 
 export function BotaoExportarContatosTeams() {
+  const [baixado, setBaixado] = useState(false);
+
   function exportar() {
     try {
-      const total = baixarContatosTeams();
-      toast.success(`Arquivo baixado com ${total} contato(s) do Teams.`);
+      baixarContatosTeams();
+      setBaixado(true);
+      window.setTimeout(() => setBaixado(false), 2500);
     } catch {
-      toast.error("Não foi possível gerar a lista de contatos do Teams.");
+      window.alert("Não foi possível gerar a lista de contatos do Teams.");
     }
   }
 
@@ -19,8 +22,8 @@ export function BotaoExportarContatosTeams() {
       title="Baixar nomes e e-mails dos gestores cadastrados"
       className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold"
     >
-      <Download className="h-4 w-4" />
-      Baixar contatos Teams
+      {baixado ? <Check className="h-4 w-4 text-primary" /> : <Download className="h-4 w-4" />}
+      {baixado ? "Lista baixada" : "Baixar contatos Teams"}
     </button>
   );
 }
