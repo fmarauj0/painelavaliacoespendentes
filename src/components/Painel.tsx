@@ -120,6 +120,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
           </span>
           {!shared ? (
             <div className="flex flex-wrap gap-2">
+              <BotaoExportarContatosTeams />
               {todas.length > 0 && (
                 <button onClick={copiarLink} disabled={copiando}
                   className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60">
