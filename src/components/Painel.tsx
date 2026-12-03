@@ -8,6 +8,7 @@ import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador }
 import { encurtarLink } from "@/lib/share.functions";
 import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, salvarLinkManual } from "@/lib/mensagem";
 import { EditorMensagem } from "@/components/EditorMensagem";
+import { BotaoExportarContatosTeams } from "@/components/BotaoExportarContatosTeams";
 
 interface Fonte { nome: string; linhas: Pendencia[]; data: string }
 const KEY = "avaliacoes-fontes-v1";
