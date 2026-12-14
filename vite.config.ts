@@ -10,7 +10,7 @@ const nitro = {
       }
     },
   },
-} as unknown as NonNullable<Parameters<typeof defineConfig>[0]>["nitro"];
+} as unknown as { preset?: string };
 
 export default defineConfig({
   tanstackStart: {
