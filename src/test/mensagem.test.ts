@@ -76,3 +76,17 @@ describe("link manual do Teams", () => {
     expect(emailTeams("FULANO MANUAL")).toBe("fm@muffato.com.br");
   });
 });
+
+import { normalizarWhatsapp, salvarWhatsapp, whatsappDe, linkWhatsapp } from "@/lib/mensagem";
+describe("WhatsApp", () => {
+  it("aceita número com DDD e acrescenta 55", () => {
+    expect(normalizarWhatsapp("(43) 99999-1234")).toBe("5543999991234");
+    expect(normalizarWhatsapp("+55 43 99999-1234")).toBe("5543999991234");
+    expect(normalizarWhatsapp("123")).toBeNull();
+  });
+  it("salva por avaliador e monta link com a mensagem", () => {
+    salvarWhatsapp("Ana Souza", "43999991234");
+    expect(whatsappDe("ANA SOUZA")).toBe("5543999991234");
+    expect(linkWhatsapp("5543999991234", "Oi & tchau")).toBe("https://wa.me/5543999991234?text=Oi%20%26%20tchau");
+  });
+});

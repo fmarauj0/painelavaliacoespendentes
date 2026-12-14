@@ -2,11 +2,11 @@ import { Link, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
-import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil } from "lucide-react";
+import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil, Phone } from "lucide-react";
 import { avaliadoresPorPendencia, parseRows, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
-import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, salvarLinkManual } from "@/lib/mensagem";
+import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, salvarLinkManual, whatsappDe, salvarWhatsapp, linkWhatsapp } from "@/lib/mensagem";
 import { EditorMensagem } from "@/components/EditorMensagem";
 import { BotaoExportarContatosTeams } from "@/components/BotaoExportarContatosTeams";
 
@@ -220,6 +220,35 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                     <Link2 className="h-4 w-4" /> Sem link do Teams · colar link
                   </button>
                 )}
+                {(() => {
+                  const num = whatsappDe(sel.nome);
+                  const pedir = () => {
+                    const v = window.prompt(`Número de WhatsApp de ${sel.nome} (com DDD):`, num ?? "");
+                    if (v == null) return null;
+                    const n = salvarWhatsapp(sel.nome, v);
+                    if (!n) { alert("Número inválido. Use DDD + número, ex.: 43 99999-1234."); return null; }
+                    setVersaoLinks((x) => x + 1); return n;
+                  };
+                  const abrir = (n: string) => {
+                    const { texto } = montarMensagemAvaliador(sel.nome, sel.itens, modelo);
+                    window.open(linkWhatsapp(n, texto), "_blank", "noopener");
+                  };
+                  return num ? (<>
+                    <button onClick={() => abrir(num)}
+                      className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                      <Phone className="h-4 w-4" /> Abrir no WhatsApp
+                    </button>
+                    <button onClick={pedir} aria-label="Editar número do WhatsApp"
+                      className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-muted-foreground">
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                  </>) : (
+                    <button onClick={() => { const n = pedir(); if (n) abrir(n); }}
+                      className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl border border-dashed border-border-strong px-5 text-sm font-semibold text-muted-foreground">
+                      <Phone className="h-4 w-4" /> Sem WhatsApp · adicionar número
+                    </button>
+                  );
+                })()}
                 </div>
                 <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
                   {sel.itens.map((p, i) => (

@@ -100,3 +100,32 @@ export function linkTeams(nome: string, texto: string): string | null {
   if (!email) return null;
   return `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}&message=${encodeURIComponent(texto)}`;
 }
+
+export const WHATS_KEY = "whatsapp-manual-v1";
+
+function lerWhats(): Record<string, string> {
+  try { return JSON.parse(localStorage.getItem(WHATS_KEY) || "{}"); } catch { return {}; }
+}
+
+/** Só dígitos; números brasileiros sem 55 (10 ou 11 dígitos) ganham o código do país. */
+export function normalizarWhatsapp(entrada: string): string | null {
+  let d = entrada.replace(/\D/g, "").replace(/^0+/, "");
+  if (d.length === 10 || d.length === 11) d = "55" + d;
+  return d.length >= 12 && d.length <= 15 ? d : null;
+}
+
+export function salvarWhatsapp(nome: string, entrada: string): string | null {
+  const n = normalizarWhatsapp(entrada);
+  if (!n) return null;
+  const m = lerWhats(); m[normalizar(nome)] = n;
+  localStorage.setItem(WHATS_KEY, JSON.stringify(m));
+  return n;
+}
+
+export function whatsappDe(nome: string): string | null {
+  return typeof localStorage !== "undefined" ? lerWhats()[normalizar(nome)] ?? null : null;
+}
+
+export function linkWhatsapp(numero: string, texto: string) {
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+}
