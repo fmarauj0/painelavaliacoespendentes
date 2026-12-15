@@ -24,33 +24,72 @@ export function canalDaFilial(filial: string): Canal | null {
   return null;
 }
 
-/** Decide a aba de uma linha: canais (regional CANAIS) ou filial listada da PR NORTE. */
-export function abaDaLinha(regional: string, filial: string): string | null {
-  const r = regional.toUpperCase();
-  if (r === "PR NORTE") {
-    const f = filial.toUpperCase();
-    return (FILIAIS_NORTE as readonly string[]).includes(f) ? f : null;
+const clean = (v: unknown) => String(v ?? "").trim().replace(/\.+$/, "").replace(/\s+/g, " ");
+const partes = (v: string) => v.split("|").map((parte) => clean(parte).toUpperCase()).filter(Boolean);
+
+/** Decide as abas de uma linha, inclusive quando regional ou filial têm valores separados por "|". */
+export function abasDaLinha(regional: string, filial: string): string[] {
+  const regionais = partes(regional);
+  const filiais = partes(filial);
+  const abas = new Set<string>();
+
+  // Não duplica nem adivinha a regional quando a mesma linha mistura os dois painéis.
+  if (regionais.includes("CANAIS") && regionais.includes("PR NORTE")) return [];
+
+  for (const r of regionais.length > 0 ? regionais : ["CANAIS"]) {
+    if (r === "PR NORTE") {
+      for (const f of filiais) {
+        const semCodigo = f.replace(/^\d+(?:\.\d+)*\s+/, "");
+        if ((FILIAIS_NORTE as readonly string[]).includes(f)) abas.add(f);
+        else if ((FILIAIS_NORTE as readonly string[]).includes(semCodigo)) abas.add(semCodigo);
+      }
+    } else if (r === "CANAIS") {
+      for (const f of filiais) {
+        const canal = canalDaFilial(f);
+        if (canal) abas.add(canal);
+      }
+    }
   }
-  if (r && r !== "CANAIS") return null;
-  return canalDaFilial(filial);
+  return [...abas];
 }
 
-const clean = (v: unknown) => String(v ?? "").trim().replace(/\.+$/, "").replace(/\s+/g, " ");
+export function abaDaLinha(regional: string, filial: string): string | null {
+  return abasDaLinha(regional, filial)[0] ?? null;
+}
+
+function primeiroPreenchido(row: Record<string, unknown>, colunas: readonly string[]): string {
+  for (const coluna of colunas) {
+    const valor = clean(row[coluna]);
+    if (valor) return valor;
+  }
+  return "";
+}
 
 export function parseRows(rows: Record<string, unknown>[]): Pendencia[] {
   const out: Pendencia[] = [];
+  const temStatus = rows.some((r) => Object.prototype.hasOwnProperty.call(r, "Status da Avaliação"));
+
   for (const r of rows) {
-    const canal = abaDaLinha(clean(r["Regional ABSIS"]), clean(r["Filial ABSIS"]));
+    if (temStatus && clean(r["Status da Avaliação"]).toLocaleLowerCase("pt-BR") !== "pendente") continue;
+
+    const regional = primeiroPreenchido(r, ["Regional ABSIS", "Grupo de filiais"]);
+    const filial = primeiroPreenchido(r, ["Filial ABSIS", "Filial"]);
+    const colaborador = primeiroPreenchido(r, ["Colaborador", "Avaliado"]);
+    if (!colaborador) continue;
+
     const avaliador = clean(r["Avaliador"]);
-    const colaborador = clean(r["Colaborador"]);
-    if (!canal || !colaborador) continue;
-    out.push({
-      colaborador,
-      matricula: clean(r["Matrícula"]),
-      cargo: clean(r["Cargo ABSIS"]),
-      avaliador: avaliador || "(SEM AVALIADOR)",
-      canal,
-    });
+    const matricula = clean(r["Matrícula"]);
+    const cargo = primeiroPreenchido(r, ["Cargo ABSIS", "Cargo", "Função"]);
+
+    for (const canal of abasDaLinha(regional, filial)) {
+      out.push({
+        colaborador,
+        matricula,
+        cargo,
+        avaliador: avaliador || "(SEM AVALIADOR)",
+        canal,
+      });
+    }
   }
   return out;
 }
