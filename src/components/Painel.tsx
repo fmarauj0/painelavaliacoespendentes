@@ -2,7 +2,7 @@ import { Link, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
-import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil, Phone } from "lucide-react";
+import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil, Phone, Copy } from "lucide-react";
 import { avaliadoresPorPendencia, parseRows, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
@@ -21,6 +21,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
   const [copied, setCopied] = useState(false);
   const [copiando, setCopiando] = useState(false);
   const [msgCopiada, setMsgCopiada] = useState(false);
+  const [nomeCopiado, setNomeCopiado] = useState<string | null>(null);
   const [modelo, setModelo] = useState(MODELO_PADRAO);
   const [editando, setEditando] = useState(false);
   const [, setVersaoLinks] = useState(0);
@@ -91,6 +92,12 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
     } finally {
       setCopiando(false);
     }
+  }
+
+  async function copiarNome(nome: string) {
+    await navigator.clipboard.writeText(nome);
+    setNomeCopiado(nome);
+    setTimeout(() => setNomeCopiado((n) => (n === nome ? null : n)), 2000);
   }
 
   async function copiarMensagem() {
@@ -268,14 +275,24 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 {grupos.length === 0 ? <p className="text-text-secondary">Nenhuma pendência neste canal.</p> : (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {grupos.map((g) => (
-                      <a key={g.nome} href={linkAvaliador(g.nome)} target="_blank" rel="noopener"
-                        className="glass-btn group flex items-center justify-between gap-3 rounded-[14px] border border-border bg-background p-4 text-left text-foreground no-underline hover:border-border-strong">
-                        <span className="text-sm font-semibold">{g.nome}</span>
-                        <span className="flex items-center gap-2">
-                          <span className="rounded-full bg-accent px-2.5 py-0.5 font-display text-sm font-bold text-accent-foreground">{g.itens.length}</span>
-                          <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
-                        </span>
-                      </a>
+                      <div key={g.nome}
+                        className="glass-btn group flex items-center gap-2 rounded-[14px] border border-border bg-background p-4 text-left hover:border-border-strong">
+                        <a href={linkAvaliador(g.nome)} target="_blank" rel="noopener"
+                          className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground no-underline">
+                          {g.nome}
+                        </a>
+                        <button onClick={() => copiarNome(g.nome)}
+                          aria-label={`Copiar nome de ${g.nome}`} title="Copiar nome"
+                          className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-primary">
+                          {nomeCopiado === g.nome ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
+                        </button>
+                        <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 font-display text-sm font-bold text-accent-foreground">{g.itens.length}</span>
+                        <a href={linkAvaliador(g.nome)} target="_blank" rel="noopener"
+                          aria-label={`Abrir ${g.nome}`}
+                          className="shrink-0 text-muted-foreground no-underline group-hover:text-primary">
+                          <ArrowUpRight className="h-4 w-4" />
+                        </a>
+                      </div>
                     ))}
                   </div>
                 )}
