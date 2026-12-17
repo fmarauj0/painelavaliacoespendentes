@@ -61,7 +61,7 @@ export async function copiarRico(texto: string, html: string) {
 
 import { TEAMS_EMAILS } from "@/lib/teams-links";
 
-const normalizar = (s: string) =>
+export const normalizar = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toUpperCase();
 
 const EMAILS_NORM = new Map(Object.entries(TEAMS_EMAILS).map(([n, e]) => [normalizar(n), e]));
@@ -76,8 +76,12 @@ function lerManuais(): Record<string, string> {
 export function extrairEmailTeams(entrada: string): string | null {
   const t = entrada.trim();
   const m = t.match(/users=([^&\s]+)/);
-  const e = decodeURIComponent(m ? m[1]! : t).split(",")[0]!.trim();
-  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e.toLowerCase() : null;
+  try {
+    const e = decodeURIComponent(m ? m[1]! : t).split(",")[0]!.trim();
+    return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e.toLowerCase() : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Salva o link colado manualmente para o avaliador; devolve o e-mail ou null se inválido. */
@@ -89,14 +93,15 @@ export function salvarLinkManual(nome: string, entrada: string): string | null {
   return email;
 }
 
-export function emailTeams(nome: string): string | null {
+export function emailTeams(nome: string, contatos?: ReadonlyMap<string, string>): string | null {
   const n = normalizar(nome);
+  if (contatos) return contatos.get(n) ?? null;
   return EMAILS_NORM.get(n) ?? (typeof localStorage !== "undefined" ? lerManuais()[n] : undefined) ?? null;
 }
 
 /** Link do Teams que abre a conversa com a mensagem já escrita (sem enviar). */
-export function linkTeams(nome: string, texto: string): string | null {
-  const email = emailTeams(nome);
+export function linkTeams(nome: string, texto: string, contatos?: ReadonlyMap<string, string>): string | null {
+  const email = emailTeams(nome, contatos);
   if (!email) return null;
   return `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(email)}&message=${encodeURIComponent(texto)}`;
 }

@@ -1,20 +1,17 @@
 import { TEAMS_EMAILS } from "@/lib/teams-links";
-
-export interface ContatoTeams {
-  nome: string;
-  email: string;
-}
+import type { ContatoTeams } from "@/lib/teams-contacts";
 
 const normalizar = (valor: string) =>
   valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().replace(/\s+/g, " ").toUpperCase();
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
-/** Reúne a base fixa e os cadastros manuais deste navegador. A base fixa tem prioridade. */
-export function listarContatosTeams(): ContatoTeams[] {
+/** Reúne a lista recebida (ou a base fixa legada) e os cadastros locais. A primeira tem prioridade. */
+export function listarContatosTeams(contatosBase?: ContatoTeams[]): ContatoTeams[] {
   const contatos = new Map<string, ContatoTeams>();
+  const base = contatosBase ?? Object.entries(TEAMS_EMAILS).map(([nome, email]) => ({ nome, email }));
 
-  for (const [nome, email] of Object.entries(TEAMS_EMAILS)) {
+  for (const { nome, email } of base) {
     const chave = normalizar(nome);
     if (EMAIL_RE.test(email)) contatos.set(chave, { nome: nome.trim(), email: email.trim().toLowerCase() });
   }
@@ -50,8 +47,8 @@ export function gerarCsvContatosTeams(contatos = listarContatosTeams()): string 
   return "\uFEFF" + linhas.join("\r\n");
 }
 
-export function baixarContatosTeams(): number {
-  const contatos = listarContatosTeams();
+export function baixarContatosTeams(contatosBase?: ContatoTeams[]): number {
+  const contatos = listarContatosTeams(contatosBase);
   const arquivo = new Blob([gerarCsvContatosTeams(contatos)], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(arquivo);
   const link = document.createElement("a");
@@ -60,6 +57,6 @@ export function baixarContatosTeams(): number {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
   return contatos.length;
 }

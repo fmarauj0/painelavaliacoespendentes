@@ -6,9 +6,11 @@ import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, Me
 import { avaliadoresPorPendencia, parseRows, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
-import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, salvarLinkManual, whatsappDe, salvarWhatsapp, linkWhatsapp } from "@/lib/mensagem";
+import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, extrairEmailTeams, whatsappDe, salvarWhatsapp, linkWhatsapp } from "@/lib/mensagem";
 import { EditorMensagem } from "@/components/EditorMensagem";
 import { BotaoExportarContatosTeams } from "@/components/BotaoExportarContatosTeams";
+import { BotaoImportarContatosTeams } from "@/components/BotaoImportarContatosTeams";
+import { useContatosTeams } from "@/hooks/use-contatos-teams";
 
 interface Fonte { nome: string; linhas: Pendencia[]; data: string }
 const KEY = "avaliacoes-fontes-v1";
@@ -27,6 +29,15 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
   const [, setVersaoLinks] = useState(0);
   const encurtar = useServerFn(encurtarLink);
   const search = useSearch({ strict: false });
+  const {
+    contatos: contatosTeams,
+    mapa: mapaTeams,
+    importarContatos,
+    importandoContatos,
+    salvarContato,
+    salvandoContato,
+    erroSincronizacao,
+  } = useContatosTeams();
 
   useEffect(() => {
     setModelo(carregarModelo());
@@ -110,7 +121,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
   function abrirTeams() {
     if (!sel) return;
     const { texto, html } = montarMensagemAvaliador(sel.nome, sel.itens, modelo);
-    const link = linkTeams(sel.nome, texto);
+    const link = linkTeams(sel.nome, texto, mapaTeams);
     if (!link) return;
     window.open(link, "_blank", "noopener");
     copiarRico(texto, html).catch(() => {});
@@ -127,7 +138,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
           </span>
           {!shared ? (
             <div className="flex flex-wrap gap-2">
-              <BotaoExportarContatosTeams />
+              <BotaoImportarContatosTeams aoImportar={importarContatos} importando={importandoContatos} />
               {todas.length > 0 && (
                 <button onClick={copiarLink} disabled={copiando}
                   className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60">
@@ -138,7 +149,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
               <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
                 <Pencil className="h-4 w-4" /> Editar mensagem
               </button>
-              <BotaoExportarContatosTeams />
+              <BotaoExportarContatosTeams contatos={contatosTeams} />
               <label className="glass-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
                 <Upload className="h-4 w-4" /> Carregar planilhas
                 <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
@@ -147,6 +158,11 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
               <Link to={outra.to} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
                 {outra.label} <ArrowUpRight className="h-4 w-4" />
               </Link>
+              {erroSincronizacao && (
+                <span role="status" className="self-center text-xs font-medium text-primary">
+                  Nuvem indisponível; os contatos locais continuam visíveis.
+                </span>
+              )}
             </div>
           ) : (
             <span className="text-xs font-medium text-muted-foreground">Versão compartilhada · dados de {shared.data}</span>
@@ -211,20 +227,25 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                   {msgCopiada ? <Check className="h-4 w-4 text-primary" /> : <MessageSquare className="h-4 w-4" />}
                   {msgCopiada ? "Mensagem copiada" : "Copiar mensagem"}
                 </button>
-                {emailTeams(sel.nome) ? (
+                {emailTeams(sel.nome, mapaTeams) ? (
                   <button onClick={abrirTeams}
                     className="glass-btn inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
                     <ArrowUpRight className="h-4 w-4" /> Abrir no Teams
                   </button>
                 ) : (
-                  <button onClick={() => {
+                  <button disabled={salvandoContato} onClick={async () => {
                       const v = window.prompt(`Cole o link do Teams (ou o e-mail) de ${sel.nome}:`);
                       if (v == null) return;
-                      if (salvarLinkManual(sel.nome, v)) setVersaoLinks((x) => x + 1);
-                      else alert("Link inválido. Use um link do Teams com users=... ou um e-mail.");
+                      const email = extrairEmailTeams(v);
+                      if (!email) { alert("Link inválido. Use um link do Teams com users=... ou um e-mail."); return; }
+                      try {
+                        await salvarContato({ nome: sel.nome, email });
+                      } catch {
+                        alert("Não foi possível salvar na nuvem. Verifique sua conexão e tente novamente.");
+                      }
                     }}
-                    className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl border border-dashed border-border-strong px-5 text-sm font-semibold text-muted-foreground">
-                    <Link2 className="h-4 w-4" /> Sem link do Teams · colar link
+                    className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl border border-dashed border-border-strong px-5 text-sm font-semibold text-muted-foreground disabled:opacity-60">
+                    <Link2 className="h-4 w-4" /> {salvandoContato ? "Salvando na nuvem…" : "Sem link do Teams · colar link"}
                   </button>
                 )}
                 {(() => {

@@ -69,6 +69,7 @@ describe("link manual do Teams", () => {
     expect(extrairEmailTeams("https://teams.microsoft.com/l/chat/0/0?users=Fulano@muffato.com.br")).toBe("fulano@muffato.com.br");
     expect(extrairEmailTeams("fulano@muffato.com.br")).toBe("fulano@muffato.com.br");
     expect(extrairEmailTeams("qualquer coisa")).toBeNull();
+    expect(extrairEmailTeams("https://teams.microsoft.com/l/chat/0/0?users=%E0%A4%A")).toBeNull();
   });
   it("salva o link e passa a gerar a conversa para aquele avaliador", () => {
     expect(linkTeams("FULANO MANUAL", "x")).toBeNull();

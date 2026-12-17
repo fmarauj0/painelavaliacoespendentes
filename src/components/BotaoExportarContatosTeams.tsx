@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Download, Check } from "lucide-react";
 import { baixarContatosTeams } from "@/lib/teams-contacts-export";
+import type { ContatoTeams } from "@/lib/teams-contacts";
 
-export function BotaoExportarContatosTeams() {
+export function BotaoExportarContatosTeams({ contatos }: { contatos: ContatoTeams[] }) {
   const [baixado, setBaixado] = useState(false);
 
   function exportar() {
     try {
-      baixarContatosTeams();
+      baixarContatosTeams(contatos);
       setBaixado(true);
       window.setTimeout(() => setBaixado(false), 2500);
     } catch {
