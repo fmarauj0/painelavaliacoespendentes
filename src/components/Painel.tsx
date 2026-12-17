@@ -232,14 +232,16 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 return (
                   <button key={c} onClick={() => { setCanal(c); setAvaliador(null); }}
                     aria-pressed={on}
-                    className={`glass-btn min-h-[104px] min-w-[148px] snap-start rounded-[14px] border p-4 text-left transition-colors md:min-w-0 md:p-5 ${on ? "border-foreground border-2 bg-foreground text-background shadow-lg" : "border-border bg-card hover:border-border-strong"}`}>
+                    className={`glass-btn min-h-[104px] min-w-[148px] snap-start rounded-[14px] border p-4 text-left transition-colors md:min-h-0 md:min-w-0 md:p-5 ${on ? "border-foreground border-2 bg-foreground text-background shadow-lg md:border" : "border-border bg-card hover:border-border-strong"}`}>
                     <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider opacity-70">
                       <span className="truncate">{c}</span>{on && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />}
                     </div>
-                    <div className="mt-2 flex items-end justify-between gap-2">
-                      <span className={`rounded-full px-3 py-1 font-display text-2xl font-bold md:text-3xl ${on ? "bg-background/15 text-background" : "bg-accent text-accent-foreground"}`}>{totalCanal(c)}</span>
-                      <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${on ? "bg-background/15 text-background" : "bg-accent text-accent-foreground"}`}>Pendências</span>
+                    <div className="mt-2 flex items-end justify-between gap-2 md:block">
+                      <span className={`rounded-full px-3 py-1 font-display text-2xl font-bold md:hidden ${on ? "bg-background/15 text-background" : "bg-accent text-accent-foreground"}`}>{totalCanal(c)}</span>
+                      <span className="hidden font-display text-4xl font-bold md:block">{totalCanal(c)}</span>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide md:hidden ${on ? "bg-background/15 text-background" : "bg-accent text-accent-foreground"}`}>Pendências</span>
                     </div>
+                    <div className="hidden text-xs opacity-60 md:block">pendências</div>
                   </button>
                 );
               })}
@@ -314,8 +316,8 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
                   {sel.itens.map((p, i) => (
                     <li key={p.matricula + p.colaborador + i} className="flex flex-col gap-1.5 bg-background px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
-                      <span className="min-w-0 font-medium leading-snug"><span className="mr-3 font-display text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>{p.colaborador}</span>
-                      <span className="pl-7 text-left text-xs leading-relaxed text-muted-foreground sm:pl-0 sm:text-right">{p.cargo || "Cargo não informado"}{p.matricula ? <> · Mat. {p.matricula}</> : " · Sem matrícula"}</span>
+                      <span className="min-w-0 font-medium leading-snug"><span className="mr-3 sm:mr-4 font-display text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>{p.colaborador}</span>
+                      <span className="pl-7 text-left text-xs leading-relaxed text-muted-foreground sm:pl-0 sm:text-right">{p.cargo || "Cargo não informado"}{p.matricula ? <><span className="sm:hidden"> · Mat. {p.matricula}</span><span className="hidden sm:inline"><br />Mat. {p.matricula}</span></> : " · Sem matrícula"}</span>
                     </li>
                   ))}
                 </ol>
@@ -330,20 +332,20 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {grupos.map((g) => (
                       <div key={g.nome}
-                        className="glass-btn group flex min-h-16 items-center gap-2 rounded-[14px] border border-border bg-background p-3 text-left hover:border-border-strong sm:p-4">
+                        className="glass-btn group flex min-h-16 items-center gap-2 rounded-[14px] border border-border bg-background p-3 text-left hover:border-border-strong sm:min-h-0 sm:p-4">
                         <a href={linkAvaliador(g.nome)} target="_blank" rel="noopener"
                           className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground no-underline">
                           {g.nome}
                         </a>
                         <button onClick={() => copiarNome(g.nome)}
                           aria-label={`Copiar nome de ${g.nome}`} title="Copiar nome"
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-primary">
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-primary sm:h-auto sm:w-auto sm:border-0 sm:bg-transparent sm:p-1.5">
                           {nomeCopiado === g.nome ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
                         </button>
                         <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 font-display text-sm font-bold text-accent-foreground">{g.itens.length}</span>
                         <a href={linkAvaliador(g.nome)} target="_blank" rel="noopener"
                           aria-label={`Abrir ${g.nome}`}
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground no-underline group-hover:text-primary">
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground no-underline group-hover:text-primary sm:h-auto sm:w-auto sm:rounded-none">
                           <ArrowUpRight className="h-4 w-4" />
                         </a>
                       </div>
