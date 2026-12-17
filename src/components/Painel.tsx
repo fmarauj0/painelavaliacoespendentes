@@ -2,7 +2,8 @@ import { Link, useSearch } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
-import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil, Phone, Copy } from "lucide-react";
+import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil, Phone, Copy, Menu } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { avaliadoresPorPendencia, deduplicarPendencias, parseRows, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
@@ -126,38 +127,73 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
       {editando && <EditorMensagem modelo={modelo} onSalvar={setModelo} onFechar={() => setEditando(false)} />}
       <header className="glass sticky top-0 z-10 border-b border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <span className="font-display text-sm font-bold tracking-tight">
+          <span className="hidden font-display text-sm font-bold tracking-tight md:inline">
             <span className="mr-2 inline-block h-2 w-2 rounded-full bg-primary align-middle" />
             Avaliação de destaque · {titulo}
           </span>
           {!shared ? (
-            <div className="flex flex-wrap gap-2">
-              <BotaoImportarContatosTeams aoImportar={importarContatos} importando={importandoContatos} />
-              {todas.length > 0 && (
-                <button onClick={copiarLink} disabled={copiando}
-                  className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60">
-                  {copied ? <Check className="h-4 w-4 text-primary" /> : <Link2 className="h-4 w-4" />}
-                  {copiando ? "Encurtando link…" : copied ? "Link copiado" : `Copiar link · ${canal}`}
+            <>
+              <div className="hidden flex-wrap items-center gap-2 md:flex">
+                <BotaoImportarContatosTeams aoImportar={importarContatos} importando={importandoContatos} />
+                {todas.length > 0 && (
+                  <button onClick={copiarLink} disabled={copiando}
+                    className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60">
+                    {copied ? <Check className="h-4 w-4 text-primary" /> : <Link2 className="h-4 w-4" />}
+                    {copiando ? "Encurtando link…" : copied ? "Link copiado" : `Copiar link · ${canal}`}
+                  </button>
+                )}
+                <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold sm:w-auto">
+                  <Pencil className="h-4 w-4" /> Editar mensagem
                 </button>
-              )}
-              <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
-                <Pencil className="h-4 w-4" /> Editar mensagem
-              </button>
-              <BotaoExportarContatosTeams contatos={contatosTeams} />
-              <label className="glass-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
-                <Upload className="h-4 w-4" /> Carregar planilhas
-                <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
-                  onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
-              </label>
-              <Link to={outra.to} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
-                {outra.label} <ArrowUpRight className="h-4 w-4" />
-              </Link>
-              {erroSincronizacao && (
-                <span role="status" className="self-center text-xs font-medium text-primary">
-                  Nuvem indisponível; os contatos locais continuam visíveis.
-                </span>
-              )}
-            </div>
+                <BotaoExportarContatosTeams contatos={contatosTeams} />
+                <label className="glass-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+                  <Upload className="h-4 w-4" /> Carregar planilhas
+                  <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
+                    onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
+                </label>
+                <Link to={outra.to} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                  {outra.label} <ArrowUpRight className="h-4 w-4" />
+                </Link>
+                {erroSincronizacao && (
+                  <span role="status" className="self-center text-xs font-medium text-primary">
+                    Nuvem indisponível; os contatos locais continuam visíveis.
+                  </span>
+                )}
+              </div>
+              <div className="flex w-full items-center justify-between gap-2 md:hidden">
+                <Link to={outra.to} className="glass glass-btn inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold">
+                  {outra.label} <ArrowUpRight className="h-4 w-4 shrink-0" />
+                </Link>
+                <label className="glass-btn inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+                  <Upload className="h-4 w-4" /> Carregar
+                  <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
+                    onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
+                </label>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" aria-label="Abrir ações e ferramentas" className="glass glass-btn inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl">
+                      <Menu className="h-5 w-5" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-64 rounded-xl border border-border bg-background p-2 shadow-xl">
+                    <div className="flex flex-col gap-2">
+                      <BotaoImportarContatosTeams aoImportar={importarContatos} importando={importandoContatos} />
+                      <BotaoExportarContatosTeams contatos={contatosTeams} />
+                      <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-left text-sm font-semibold">
+                        <Pencil className="h-4 w-4" /> Editar mensagem
+                      </button>
+                      {todas.length > 0 && (
+                        <button onClick={copiarLink} disabled={copiando} className="glass glass-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-left text-sm font-semibold disabled:opacity-60">
+                          {copied ? <Check className="h-4 w-4 text-primary" /> : <Link2 className="h-4 w-4" />}
+                          {copiando ? "Encurtando link…" : copied ? "Link copiado" : "Copiar link"}
+                        </button>
+                      )}
+                      {erroSincronizacao && <span role="status" className="px-2 text-xs text-primary">Nuvem indisponível; contatos locais visíveis.</span>}
+                    </div>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </>
           ) : (
             <span className="text-xs font-medium text-muted-foreground">Versão compartilhada · dados de {shared.data}</span>
           )}
@@ -190,17 +226,20 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
           </div>
         ) : (
           <>
-            <div className="mb-12 grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-5">
+            <div className="mb-8 -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:mb-12 md:grid md:snap-none md:grid-cols-4 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-5">
               {canaisVisiveis.map((c) => {
                 const on = canal === c;
                 return (
                   <button key={c} onClick={() => { setCanal(c); setAvaliador(null); }}
-                    className={`glass-btn rounded-[14px] border p-5 text-left ${on ? "border-foreground bg-foreground text-background" : "border-border bg-card hover:border-border-strong"}`}>
+                    aria-pressed={on}
+                    className={`glass-btn min-h-[104px] min-w-[148px] snap-start rounded-[14px] border p-4 text-left transition-colors md:min-w-0 md:p-5 ${on ? "border-foreground border-2 bg-foreground text-background shadow-lg" : "border-border bg-card hover:border-border-strong"}`}>
                     <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider opacity-70">
-                      {c}{on && <span className="h-2 w-2 rounded-full bg-primary" />}
+                      <span className="truncate">{c}</span>{on && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />}
                     </div>
-                    <div className="mt-2 font-display text-4xl font-bold">{totalCanal(c)}</div>
-                    <div className="text-xs opacity-60">pendências</div>
+                    <div className="mt-2 flex items-end justify-between gap-2">
+                      <span className="font-display text-3xl font-bold md:text-4xl">{totalCanal(c)}</span>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${on ? "bg-background/15 text-background" : "bg-accent text-accent-foreground"}`}>Pendências</span>
+                    </div>
                   </button>
                 );
               })}
@@ -215,7 +254,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 <p className="mb-4 mt-1 text-sm font-medium text-muted-foreground">
                   <span className="font-bold text-primary">{sel.itens.length}</span> avaliado(s) pendente(s)
                 </p>
-                <div className="mb-6 flex flex-wrap gap-2">
+                <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <button onClick={copiarMensagem}
                   className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
                   {msgCopiada ? <Check className="h-4 w-4 text-primary" /> : <MessageSquare className="h-4 w-4" />}
@@ -223,7 +262,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 </button>
                 {emailTeams(sel.nome, mapaTeams) ? (
                   <button onClick={abrirTeams}
-                    className="glass-btn inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
+                    className="glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover sm:w-auto">
                     <ArrowUpRight className="h-4 w-4" /> Abrir no Teams
                   </button>
                 ) : (
@@ -238,7 +277,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                         alert("Não foi possível salvar na nuvem. Verifique sua conexão e tente novamente.");
                       }
                     }}
-                    className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl border border-dashed border-border-strong px-5 text-sm font-semibold text-muted-foreground disabled:opacity-60">
+                    className="glass glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong px-5 text-sm font-semibold text-muted-foreground disabled:opacity-60 sm:w-auto">
                     <Link2 className="h-4 w-4" /> {salvandoContato ? "Salvando na nuvem…" : "Sem link do Teams · colar link"}
                   </button>
                 )}
@@ -261,12 +300,12 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                       <Phone className="h-4 w-4" /> Abrir no WhatsApp
                     </button>
                     <button onClick={pedir} aria-label="Editar número do WhatsApp"
-                      className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-muted-foreground">
+                      className="glass glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-muted-foreground sm:w-auto">
                       <Pencil className="h-4 w-4" />
                     </button>
                   </>) : (
                     <button onClick={() => { const n = pedir(); if (n) abrir(n); }}
-                      className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl border border-dashed border-border-strong px-5 text-sm font-semibold text-muted-foreground">
+                      className="glass glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-border-strong px-5 text-sm font-semibold text-muted-foreground sm:w-auto">
                       <Phone className="h-4 w-4" /> Sem WhatsApp · adicionar número
                     </button>
                   );
@@ -274,9 +313,9 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 </div>
                 <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
                   {sel.itens.map((p, i) => (
-                    <li key={p.matricula + i} className="flex items-center justify-between gap-4 bg-background px-5 py-3.5">
-                      <span><span className="mr-4 font-display text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span><span className="font-medium">{p.colaborador}</span></span>
-                      <span className="text-right text-xs text-muted-foreground">{p.cargo}<br />Mat. {p.matricula}</span>
+                    <li key={p.matricula + p.colaborador + i} className="flex flex-col gap-1.5 bg-background px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
+                      <span className="min-w-0 font-medium leading-snug"><span className="mr-3 font-display text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>{p.colaborador}</span>
+                      <span className="pl-7 text-left text-xs leading-relaxed text-muted-foreground sm:pl-0 sm:text-right">{p.cargo || "Cargo não informado"}{p.matricula ? <> · Mat. {p.matricula}</> : " · Sem matrícula"}</span>
                     </li>
                   ))}
                 </ol>
@@ -291,20 +330,20 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {grupos.map((g) => (
                       <div key={g.nome}
-                        className="glass-btn group flex items-center gap-2 rounded-[14px] border border-border bg-background p-4 text-left hover:border-border-strong">
+                        className="glass-btn group flex min-h-16 items-center gap-2 rounded-[14px] border border-border bg-background p-3 text-left hover:border-border-strong sm:p-4">
                         <a href={linkAvaliador(g.nome)} target="_blank" rel="noopener"
                           className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground no-underline">
                           {g.nome}
                         </a>
                         <button onClick={() => copiarNome(g.nome)}
                           aria-label={`Copiar nome de ${g.nome}`} title="Copiar nome"
-                          className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-primary">
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-primary">
                           {nomeCopiado === g.nome ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
                         </button>
                         <span className="shrink-0 rounded-full bg-accent px-2.5 py-0.5 font-display text-sm font-bold text-accent-foreground">{g.itens.length}</span>
                         <a href={linkAvaliador(g.nome)} target="_blank" rel="noopener"
                           aria-label={`Abrir ${g.nome}`}
-                          className="shrink-0 text-muted-foreground no-underline group-hover:text-primary">
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground no-underline group-hover:text-primary">
                           <ArrowUpRight className="h-4 w-4" />
                         </a>
                       </div>
