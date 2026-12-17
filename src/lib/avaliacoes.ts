@@ -94,6 +94,27 @@ export function parseRows(rows: Record<string, unknown>[]): Pendencia[] {
   return out;
 }
 
+/**
+ * Remove somente registros da mesma pendência para o mesmo avaliador.
+ * O nome do colaborador faz parte da identidade, pois matrículas podem ser
+ * compartilhadas por prestadores PJ ou estar ausentes no relatório.
+ */
+export function deduplicarPendencias(data: Pendencia[]): Pendencia[] {
+  const seen = new Set<string>();
+  return data.filter((p) => {
+    const normalizar = (valor: string) => valor.trim().replace(/\s+/g, " ").toLocaleUpperCase("pt-BR");
+    const chave = JSON.stringify([
+      normalizar(p.canal),
+      normalizar(p.colaborador),
+      normalizar(p.matricula),
+      normalizar(p.avaliador),
+    ]);
+    if (seen.has(chave)) return false;
+    seen.add(chave);
+    return true;
+  });
+}
+
 export function avaliadoresPorPendencia(data: Pendencia[], canal: string) {
   const map = new Map<string, Pendencia[]>();
   for (const p of data) {
