@@ -200,8 +200,8 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-5 py-12">
-        <h1 className="mb-10 text-4xl font-bold leading-[1.05] md:text-6xl">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-5 md:py-12">
+        <h1 className="mb-7 text-3xl font-bold leading-[1.05] sm:text-4xl md:mb-10 md:text-6xl">
           Pendências por <span className="text-primary">avaliador</span>
         </h1>
 
