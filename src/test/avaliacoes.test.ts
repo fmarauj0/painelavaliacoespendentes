@@ -72,7 +72,7 @@ describe("Leitura híbrida das planilhas", () => {
       {
         "Colaborador": "FORA NORTE",
         "Regional ABSIS": "PR NOROESTE",
-        "Filial": "CERRO AZUL",
+        "Filial ABSIS": "CERRO AZUL",
       },
     ])).toEqual([]);
   });
