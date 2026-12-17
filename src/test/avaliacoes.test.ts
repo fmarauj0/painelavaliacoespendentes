@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { abasDaLinha, parseRows } from "@/lib/avaliacoes";
+import { abasDaLinha, deduplicarPendencias, parseRows, type Pendencia } from "@/lib/avaliacoes";
 
 describe("Leitura híbrida das planilhas", () => {
   it("mantém a leitura do formato ABSIS sem coluna de status", () => {
@@ -72,8 +72,57 @@ describe("Leitura híbrida das planilhas", () => {
       {
         "Colaborador": "FORA NORTE",
         "Regional ABSIS": "PR NOROESTE",
-        "Filial ABSIS": "CERRO AZUL",
+        "Filial": "CERRO AZUL",
       },
     ])).toEqual([]);
+  });
+});
+
+describe("Deduplicação de pendências", () => {
+  const base: Pendencia = {
+    colaborador: "MARIA SILVA",
+    matricula: "PJ",
+    cargo: "ANALISTA",
+    avaliador: "JOAO SOUZA",
+    canal: "Sede",
+  };
+
+  it("mantém colaboradores diferentes mesmo com matrícula PJ genérica", () => {
+    const resultado = deduplicarPendencias([
+      base,
+      { ...base, colaborador: "ANA SOUZA" },
+      { ...base, colaborador: "CARLOS LIMA" },
+    ]);
+
+    expect(resultado.map((p) => p.colaborador)).toEqual(["MARIA SILVA", "ANA SOUZA", "CARLOS LIMA"]);
+  });
+
+  it("mantém colaboradores diferentes quando a matrícula está vazia", () => {
+    const resultado = deduplicarPendencias([
+      { ...base, matricula: "" },
+      { ...base, colaborador: "ANA SOUZA", matricula: "" },
+    ]);
+
+    expect(resultado).toHaveLength(2);
+  });
+
+  it("remove somente a repetição exata dos quatro campos, sem diferenciar caixa ou espaços extras", () => {
+    const resultado = deduplicarPendencias([
+      base,
+      { ...base, colaborador: "  maria   silva ", canal: "SEDE", matricula: "PJ", avaliador: "joao souza" },
+    ]);
+
+    expect(resultado).toHaveLength(1);
+  });
+
+  it("mantém registros do mesmo colaborador quando muda canal, matrícula ou avaliador", () => {
+    const resultado = deduplicarPendencias([
+      base,
+      { ...base, canal: "Foods" },
+      { ...base, matricula: "123" },
+      { ...base, avaliador: "OUTRO AVALIADOR" },
+    ]);
+
+    expect(resultado).toHaveLength(4);
   });
 });
