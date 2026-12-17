@@ -142,7 +142,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                     {copiando ? "Encurtando link…" : copied ? "Link copiado" : `Copiar link · ${canal}`}
                   </button>
                 )}
-                <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold sm:w-auto">
+                <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
                   <Pencil className="h-4 w-4" /> Editar mensagem
                 </button>
                 <BotaoExportarContatosTeams contatos={contatosTeams} />
@@ -237,7 +237,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                       <span className="truncate">{c}</span>{on && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />}
                     </div>
                     <div className="mt-2 flex items-end justify-between gap-2">
-                      <span className="font-display text-3xl font-bold md:text-4xl">{totalCanal(c)}</span>
+                      <span className={`rounded-full px-3 py-1 font-display text-2xl font-bold md:text-3xl ${on ? "bg-background/15 text-background" : "bg-accent text-accent-foreground"}`}>{totalCanal(c)}</span>
                       <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${on ? "bg-background/15 text-background" : "bg-accent text-accent-foreground"}`}>Pendências</span>
                     </div>
                   </button>
@@ -256,7 +256,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 </p>
                 <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <button onClick={copiarMensagem}
-                  className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                  className="glass glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold sm:w-auto">
                   {msgCopiada ? <Check className="h-4 w-4 text-primary" /> : <MessageSquare className="h-4 w-4" />}
                   {msgCopiada ? "Mensagem copiada" : "Copiar mensagem"}
                 </button>
@@ -296,7 +296,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                   };
                   return num ? (<>
                     <button onClick={() => abrir(num)}
-                      className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
+                      className="glass glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold sm:w-auto">
                       <Phone className="h-4 w-4" /> Abrir no WhatsApp
                     </button>
                     <button onClick={pedir} aria-label="Editar número do WhatsApp"
