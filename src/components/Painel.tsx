@@ -300,7 +300,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                       <Phone className="h-4 w-4" /> Abrir no WhatsApp
                     </button>
                     <button onClick={pedir} aria-label="Editar número do WhatsApp"
-                      className="glass glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-muted-foreground sm:w-auto">
+                      className="glass glass-btn inline-flex h-11 w-11 shrink-0 items-center justify-center gap-2 self-end rounded-xl px-4 text-sm font-semibold text-muted-foreground sm:w-auto">
                       <Pencil className="h-4 w-4" />
                     </button>
                   </>) : (
