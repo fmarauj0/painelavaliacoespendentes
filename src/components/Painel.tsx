@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil, Phone, Copy } from "lucide-react";
-import { avaliadoresPorPendencia, parseRows, type Pendencia } from "@/lib/avaliacoes";
+import { avaliadoresPorPendencia, deduplicarPendencias, parseRows, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
 import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, extrairEmailTeams, whatsappDe, salvarWhatsapp, linkWhatsapp } from "@/lib/mensagem";
@@ -72,13 +72,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
     salvar(novas);
   }
 
-  const todas = useMemo(() => {
-    const seen = new Set<string>();
-    return fontes.flatMap((f) => f.linhas).filter((p) => {
-      const k = `${p.canal}|${p.matricula}|${p.avaliador}`;
-      if (seen.has(k)) return false; seen.add(k); return true;
-    });
-  }, [fontes]);
+  const todas = useMemo(() => deduplicarPendencias(fontes.flatMap((f) => f.linhas)), [fontes]);
   const grupos = useMemo(() => avaliadoresPorPendencia(todas, canal), [todas, canal]);
   const sel = grupos.find((g) => g.nome === avaliador);
   const totalCanal = (c: string) => todas.filter((p) => p.canal === c).length;
