@@ -1,4 +1,4 @@
-import { Link, useSearch } from "@tanstack/react-router";
+import { Link, useSearch, useHydrated } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
@@ -12,11 +12,15 @@ import { EditorMensagem } from "@/components/EditorMensagem";
 import { BotaoExportarContatosTeams } from "@/components/BotaoExportarContatosTeams";
 import { BotaoImportarContatosTeams } from "@/components/BotaoImportarContatosTeams";
 import { useContatosTeams } from "@/hooks/use-contatos-teams";
+import { parseHierarquias } from "@/lib/hierarquias";
 
 interface Fonte { nome: string; linhas: Pendencia[]; data: string }
 const KEY = "avaliacoes-fontes-v1";
 
-export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titulo: string; outra: { to: "/" | "/regional-norte"; label: string } }) {
+export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: readonly string[]; titulo: string; outra: { to: "/" | "/hierarquias"; label: string }; modo?: "avaliacoes" | "hierarquias" }) {
+  const hierarquias = modo === "hierarquias";
+  const hydrated = useHydrated();
+  const fonteKey = hierarquias ? "hierarquias-fontes-v1" : KEY;
   const [fontes, setFontes] = useState<Fonte[]>([]);
   const [canal, setCanal] = useState<string>(abas[0] ?? "");
   const [avaliador, setAvaliador] = useState<string | null>(null);
@@ -56,21 +60,27 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
       }).catch(() => alert("Link inválido ou corrompido."));
       return;
     }
-    try { const s = localStorage.getItem(KEY); if (s) setFontes(JSON.parse(s)); } catch {}
+    try { const s = localStorage.getItem(fonteKey); if (s) setFontes(JSON.parse(s)); } catch {}
     if (alvo) { setCanal(alvo.canal); setAvaliador(alvo.avaliador); }
-  }, [search.canal, search.avaliador]);
-  const salvar = (f: Fonte[]) => { setFontes(f); localStorage.setItem(KEY, JSON.stringify(f)); setAvaliador(null); };
+  }, [search.canal, search.avaliador, fonteKey]);
+  const salvar = (f: Fonte[]) => { setFontes(f); localStorage.setItem(fonteKey, JSON.stringify(f)); setAvaliador(null); };
 
   async function onFiles(files: FileList | null) {
     if (!files) return;
+    try {
     let novas = [...fontes];
     for (const file of Array.from(files)) {
-      const wb = XLSX.read(await file.arrayBuffer());
+      const wb = file.name.toLowerCase().endsWith(".csv")
+        ? XLSX.read(await file.text(), { type: "string" })
+        : XLSX.read(await file.arrayBuffer());
       const rows = wb.SheetNames.flatMap((n) => XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[n]!));
       novas = novas.filter((x) => x.nome !== file.name);
-      novas.push({ nome: file.name, linhas: parseRows(rows), data: new Date().toLocaleString("pt-BR") });
+      novas.push({ nome: file.name, linhas: hierarquias ? parseHierarquias(rows) : parseRows(rows), data: new Date().toLocaleString("pt-BR") });
     }
     salvar(novas);
+    } catch (erro) {
+      alert(erro instanceof Error ? erro.message : "Não foi possível ler a planilha.");
+    }
   }
 
   const todas = useMemo(() => deduplicarPendencias(fontes.flatMap((f) => f.linhas)), [fontes]);
@@ -129,7 +139,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
           <span className="hidden font-display text-sm font-bold tracking-tight md:inline">
             <span className="mr-2 inline-block h-2 w-2 rounded-full bg-primary align-middle" />
-            Avaliação de destaque · {titulo}
+            {hierarquias ? "Painel de Hierarquias" : `Avaliação de destaque · ${titulo}`}
           </span>
           {!shared ? (
             <>
@@ -148,7 +158,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 <BotaoExportarContatosTeams contatos={contatosTeams} />
                 <label className="glass-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
                   <Upload className="h-4 w-4" /> Carregar planilhas
-                  <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
+                  <input type="file" accept=".xlsx,.xls,.csv" multiple disabled={!hydrated} aria-label="Arquivos do painel" className="hidden"
                     onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
                 </label>
                 <Link to={outra.to} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
@@ -166,7 +176,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                 </Link>
                 <label className="glass-btn inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
                   <Upload className="h-4 w-4" /> Carregar
-                  <input type="file" accept=".xlsx,.xls,.csv" multiple className="hidden"
+                  <input type="file" accept=".xlsx,.xls,.csv" multiple disabled={!hydrated} aria-label="Arquivos do painel" className="hidden"
                     onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
                 </label>
                 <DropdownMenu>
@@ -202,7 +212,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-5 md:py-12">
         <h1 className="mb-7 text-3xl font-bold leading-[1.05] sm:text-4xl md:mb-10 md:text-6xl">
-          Pendências por <span className="text-primary">avaliador</span>
+          {hierarquias ? "Equipes por " : "Pendências por "}<span className="text-primary">{hierarquias ? "gestor" : "avaliador"}</span>
         </h1>
 
         {!shared && fontes.length > 0 && (
@@ -222,7 +232,7 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
         {fontes.length === 0 ? (
           <div className="rounded-[22px] border border-dashed border-border-strong bg-card p-14 text-center text-text-secondary">
             <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-primary" />
-            Carregue as planilhas (ex.: Sede e Canais). Enviar um arquivo com o mesmo nome substitui o anterior.
+            {hierarquias ? "Carregue a planilha de gerenciamento de equipes (colunas Colaborador e Líder)." : "Carregue as planilhas (ex.: Sede e Canais)."} Enviar um arquivo com o mesmo nome substitui o anterior.
           </div>
         ) : (
           <>
@@ -239,9 +249,9 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
                     <div className="mt-2 flex items-end justify-between gap-2 md:block">
                       <span className={`rounded-full px-3 py-1 font-display text-2xl font-bold md:hidden ${on ? "bg-background/15 text-background" : "bg-accent text-accent-foreground"}`}>{totalCanal(c)}</span>
                       <span className="hidden font-display text-4xl font-bold md:block">{totalCanal(c)}</span>
-                      <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide md:hidden ${on ? "bg-background/15 text-background" : "bg-accent text-accent-foreground"}`}>Pendências</span>
+                      <span className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide md:hidden ${on ? "bg-background/15 text-background" : "bg-accent text-accent-foreground"}`}>{hierarquias ? "Pessoas" : "Pendências"}</span>
                     </div>
-                    <div className="hidden text-xs opacity-60 md:block">pendências</div>
+                    <div className="hidden text-xs opacity-60 md:block">{hierarquias ? "colaboradores" : "pendências"}</div>
                   </button>
                 );
               })}
@@ -250,11 +260,11 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
             {sel ? (
               <section>
                 <button onClick={() => setAvaliador(null)} className="mb-5 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
-                  <ChevronLeft className="h-4 w-4" /> Avaliadores de {canal}
+                  <ChevronLeft className="h-4 w-4" /> {hierarquias ? "Gestores" : "Avaliadores"} de {canal}
                 </button>
                 <h2 className="text-3xl font-bold md:text-4xl">{sel.nome}</h2>
                 <p className="mb-4 mt-1 text-sm font-medium text-muted-foreground">
-                  <span className="font-bold text-primary">{sel.itens.length}</span> avaliado(s) pendente(s)
+                  <span className="font-bold text-primary">{sel.itens.length}</span> {hierarquias ? "colaborador(es) na equipe" : "avaliado(s) pendente(s)"}
                 </p>
                 <div className="mb-6 flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <button onClick={copiarMensagem}
@@ -326,9 +336,9 @@ export function Painel({ abas, titulo, outra }: { abas: readonly string[]; titul
               <section>
                 <h2 className="text-3xl font-bold md:text-4xl"><span className="mr-2 text-primary">01 /</span>{canal}</h2>
                 <p className="mb-6 mt-1 text-sm font-medium text-muted-foreground">
-                  {grupos.length} avaliador(es) com pendências · ordenado por quem tem mais
+                  {grupos.length} {hierarquias ? "gestor(es) · ordenado por tamanho da equipe" : "avaliador(es) com pendências · ordenado por quem tem mais"}
                 </p>
-                {grupos.length === 0 ? <p className="text-text-secondary">Nenhuma pendência neste canal.</p> : (
+                {grupos.length === 0 ? <p className="text-text-secondary">{hierarquias ? "Nenhum colaborador neste canal." : "Nenhuma pendência neste canal."}</p> : (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {grupos.map((g) => (
                       <div key={g.nome}

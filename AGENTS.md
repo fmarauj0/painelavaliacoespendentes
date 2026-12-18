@@ -12,3 +12,4 @@
 - O botão "Copiar link" encurta o link via server function (`src/lib/share.functions.ts` → `encurtarCom` em `src/lib/share.ts`, serviços is.gd e TinyURL com fallback para o link longo), porque encurtadores públicos não aceitam chamadas diretas do navegador (CORS).
 - Evaluator tabs use validated canal/avaliador search parameters on both dashboard routes; keep snapshot hashes and legacy evaluator hashes readable so direct tab loads retain their selection.
 - Teams contacts live in the Cloud `teams_contacts` table and load through TanStack Query on both dashboard routes; localStorage is only a backup and migration source, keyed by normalized manager name to prevent duplicates.
+- Hierarchy parsing lives in `src/lib/hierarquias.ts` and reuses `Painel` in hierarchy mode; keep hierarchy sources separate from evaluation sources and share contact/message logic to avoid diverging behavior.

@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as HierarquiasRouteImport } from './routes/hierarquias'
 import { Route as RegionalNorteRouteImport } from './routes/regional-norte'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HierarquiasRoute = HierarquiasRouteImport.update({
+  id: '/hierarquias',
+  path: '/hierarquias',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegionalNorteRoute = RegionalNorteRouteImport.update({
@@ -25,27 +31,31 @@ const RegionalNorteRoute = RegionalNorteRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/hierarquias': typeof HierarquiasRoute
   '/regional-norte': typeof RegionalNorteRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/hierarquias': typeof HierarquiasRoute
   '/regional-norte': typeof RegionalNorteRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/hierarquias': typeof HierarquiasRoute
   '/regional-norte': typeof RegionalNorteRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/regional-norte'
+  fullPaths: '/' | '/hierarquias' | '/regional-norte'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/regional-norte'
-  id: '__root__' | '/' | '/regional-norte'
+  to: '/' | '/hierarquias' | '/regional-norte'
+  id: '__root__' | '/' | '/hierarquias' | '/regional-norte'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  HierarquiasRoute: typeof HierarquiasRoute
   RegionalNorteRoute: typeof RegionalNorteRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hierarquias': {
+      id: '/hierarquias'
+      path: '/hierarquias'
+      fullPath: '/hierarquias'
+      preLoaderRoute: typeof HierarquiasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/regional-norte': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  HierarquiasRoute: HierarquiasRoute,
   RegionalNorteRoute: RegionalNorteRoute,
 }
 export const routeTree = rootRouteImport

@@ -22,5 +22,5 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => <Painel abas={CANAIS} titulo="Canais" outra={{ to: "/regional-norte", label: "Regional Norte" }} />,
+  component: () => <Painel abas={CANAIS} titulo="Canais" outra={{ to: "/hierarquias", label: "Painel de Hierarquias" }} />,
 });

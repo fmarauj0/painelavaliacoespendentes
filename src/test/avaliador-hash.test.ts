@@ -3,6 +3,12 @@ import { describe, expect, it } from "vitest";
 import { lerAvaliadorDoHash, marcarAvaliadorNoHash, linkParaAvaliador, validarSelecaoAvaliador } from "@/lib/share";
 
 describe('Seleção de avaliador preservada na nova guia', () => {
+  it('preserva o gestor e a equipe compartilhada no painel de hierarquias', () => {
+    const url = new URL(linkParaAvaliador('https://painelavaliacoespendentes.lovable.app/hierarquias#s=CODE123', 'Sede', 'CELIA MARIA BAZILIO KAUL'));
+    expect(url.pathname).toBe('/hierarquias');
+    expect(url.hash).toBe('#s=CODE123');
+    expect(validarSelecaoAvaliador(Object.fromEntries(url.searchParams))).toEqual({ canal: 'Sede', avaliador: 'CELIA MARIA BAZILIO KAUL' });
+  });
   it('abre o canal e avaliador corretos mesmo sem o fragmento da URL', () => {
     const url = new URL(linkParaAvaliador('https://painelavaliacoespendentes.lovable.app/', 'Foods', 'ÂNGELA GOMES VIEIRA'));
     expect(url.hash).toBe('');
