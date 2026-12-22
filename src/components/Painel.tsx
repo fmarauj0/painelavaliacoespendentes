@@ -13,6 +13,7 @@ import { BotaoExportarContatosTeams } from "@/components/BotaoExportarContatosTe
 import { BotaoImportarContatosTeams } from "@/components/BotaoImportarContatosTeams";
 import { useContatosTeams } from "@/hooks/use-contatos-teams";
 import { parseHierarquias } from "@/lib/hierarquias";
+import { fonteUnica } from "@/lib/fonte-unica";
 
 interface Fonte { nome: string; linhas: Pendencia[]; data: string }
 const KEY = "avaliacoes-fontes-v1";
@@ -60,24 +61,29 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
       }).catch(() => alert("Link inválido ou corrompido."));
       return;
     }
-    try { const s = localStorage.getItem(fonteKey); if (s) setFontes(JSON.parse(s)); } catch {}
+    try {
+      const s = localStorage.getItem(fonteKey);
+      if (s) {
+        const unica = fonteUnica<Fonte>(JSON.parse(s));
+        setFontes(unica);
+        localStorage.setItem(fonteKey, JSON.stringify(unica));
+      }
+    } catch {}
     if (alvo) { setCanal(alvo.canal); setAvaliador(alvo.avaliador); }
   }, [search.canal, search.avaliador, fonteKey]);
-  const salvar = (f: Fonte[]) => { setFontes(f); localStorage.setItem(fonteKey, JSON.stringify(f)); setAvaliador(null); };
+  const salvar = (f: Fonte[]) => { const unica = fonteUnica(f); setFontes(unica); localStorage.setItem(fonteKey, JSON.stringify(unica)); setAvaliador(null); };
 
   async function onFiles(files: FileList | null) {
-    if (!files) return;
+    if (!files || files.length === 0) return;
+    if (files.length > 1) { alert("Selecione apenas uma planilha por vez. O novo envio substitui a planilha atual desta tela."); return; }
     try {
-    let novas = [...fontes];
-    for (const file of Array.from(files)) {
+      const file = files[0];
+      if (!file) return;
       const wb = file.name.toLowerCase().endsWith(".csv")
         ? XLSX.read(await file.text(), { type: "string" })
         : XLSX.read(await file.arrayBuffer());
       const rows = wb.SheetNames.flatMap((n) => XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[n]!));
-      novas = novas.filter((x) => x.nome !== file.name);
-      novas.push({ nome: file.name, linhas: hierarquias ? parseHierarquias(rows) : parseRows(rows), data: new Date().toLocaleString("pt-BR") });
-    }
-    salvar(novas);
+      salvar([{ nome: file.name, linhas: hierarquias ? parseHierarquias(rows) : parseRows(rows), data: new Date().toLocaleString("pt-BR") }]);
     } catch (erro) {
       alert(erro instanceof Error ? erro.message : "Não foi possível ler a planilha.");
     }
@@ -158,7 +164,7 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
                 <BotaoExportarContatosTeams contatos={contatosTeams} />
                 <label className="glass-btn inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
                   <Upload className="h-4 w-4" /> Carregar planilhas
-                  <input type="file" accept=".xlsx,.xls,.csv" multiple disabled={!hydrated} aria-label="Arquivos do painel" className="hidden"
+                  <input type="file" accept=".xlsx,.xls,.csv" disabled={!hydrated} aria-label="Arquivos do painel" className="hidden"
                     onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
                 </label>
                 <Link to={outra.to} className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold">
@@ -176,7 +182,7 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
                 </Link>
                 <label className="glass-btn inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground hover:bg-primary-hover">
                   <Upload className="h-4 w-4" /> Carregar
-                  <input type="file" accept=".xlsx,.xls,.csv" multiple disabled={!hydrated} aria-label="Arquivos do painel" className="hidden"
+                  <input type="file" accept=".xlsx,.xls,.csv" disabled={!hydrated} aria-label="Arquivos do painel" className="hidden"
                     onChange={(e) => { onFiles(e.target.files); e.target.value = ""; }} />
                 </label>
                 <DropdownMenu>
@@ -232,7 +238,7 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
         {fontes.length === 0 ? (
           <div className="rounded-[22px] border border-dashed border-border-strong bg-card p-14 text-center text-text-secondary">
             <FileSpreadsheet className="mx-auto mb-3 h-10 w-10 text-primary" />
-            {hierarquias ? "Carregue a planilha de gerenciamento de equipes (colunas Colaborador e Líder)." : "Carregue as planilhas (ex.: Sede e Canais)."} Enviar um arquivo com o mesmo nome substitui o anterior.
+            {hierarquias ? "Carregue a planilha de gerenciamento de equipes (colunas Colaborador e Líder)." : "Carregue a planilha de avaliações pendentes."} Apenas uma planilha por tela. Um novo envio substitui a anterior, mesmo com outro nome, sem alterar a planilha da outra tela.
           </div>
         ) : (
           <>
