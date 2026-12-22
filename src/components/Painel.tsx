@@ -14,6 +14,7 @@ import { BotaoImportarContatosTeams } from "@/components/BotaoImportarContatosTe
 import { useContatosTeams } from "@/hooks/use-contatos-teams";
 import { parseHierarquias } from "@/lib/hierarquias";
 import { fonteUnica } from "@/lib/fonte-unica";
+import { copiarImagemMensagem, type ImagemMensagem } from "@/lib/mensagem-imagem";
 
 interface Fonte { nome: string; linhas: Pendencia[]; data: string }
 const KEY = "avaliacoes-fontes-v1";
@@ -31,6 +32,8 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
   const [msgCopiada, setMsgCopiada] = useState(false);
   const [nomeCopiado, setNomeCopiado] = useState<string | null>(null);
   const [modelo, setModelo] = useState(MODELO_PADRAO);
+  const [imagemMensagem, setImagemMensagem] = useState<ImagemMensagem | null>(null);
+  const [imagemCopiada, setImagemCopiada] = useState(false);
   const [editando, setEditando] = useState(false);
   const [, setVersaoLinks] = useState(0);
   const encurtar = useServerFn(encurtarLink);
@@ -140,7 +143,7 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
 
   return (
     <main className="min-h-screen bg-background text-foreground">
-      {editando && <EditorMensagem modelo={modelo} onSalvar={setModelo} onFechar={() => setEditando(false)} />}
+      {editando && <EditorMensagem modelo={modelo} imagem={imagemMensagem} onSalvar={async (texto, imagem) => { setModelo(texto); setImagemMensagem(imagem); }} onFechar={() => setEditando(false)} />}
       <header className="glass sticky top-0 z-10 border-b border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
           <span className="hidden font-display text-sm font-bold tracking-tight md:inline">
@@ -278,6 +281,12 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
                   {msgCopiada ? <Check className="h-4 w-4 text-primary" /> : <MessageSquare className="h-4 w-4" />}
                   {msgCopiada ? "Mensagem copiada" : "Copiar mensagem"}
                 </button>
+                {imagemMensagem && <button onClick={async () => {
+                  try { await copiarImagemMensagem(imagemMensagem); setImagemCopiada(true); setTimeout(() => setImagemCopiada(false), 2000); }
+                  catch { alert("Não foi possível copiar a imagem. Tente no Chrome ou Edge e permita o acesso à área de transferência."); }
+                }} className="glass glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold sm:w-auto">
+                  {imagemCopiada ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />} {imagemCopiada ? "Imagem copiada" : "Copiar imagem"}
+                </button>}
                 {emailTeams(sel.nome, mapaTeams) ? (
                   <button onClick={abrirTeams}
                     className="glass-btn inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover sm:w-auto">
