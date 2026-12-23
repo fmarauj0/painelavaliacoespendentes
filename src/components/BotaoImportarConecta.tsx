@@ -25,7 +25,9 @@ export function BotaoImportarConecta({ aoImportar, importando }: Props) {
     try {
       const ehCsv = arquivo.name.toLowerCase().endsWith(".csv");
       const workbook = ehCsv
-        ? XLSX.read(await arquivo.text(), { type: "string", FS: detectarSeparadorCsv(await arquivo.text()) })
+        ? await arquivo.text().then((texto) =>
+            XLSX.read(texto, { type: "string", FS: detectarSeparadorCsv(texto) }),
+          )
         : XLSX.read(await arquivo.arrayBuffer());
       const linhas = workbook.SheetNames.flatMap((nome) =>
         XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[nome]!, { defval: "", raw: false }),
