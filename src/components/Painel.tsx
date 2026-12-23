@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/compon
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { avaliadoresPorPendencia, deduplicarPendencias, parseRows, type Pendencia } from "@/lib/avaliacoes";
+import { detectarSeparadorCsv, ehFormatoCsvApiConecta, lerLinksConectaDePlanilha } from "@/lib/conecta-links-import";
 import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
 import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, extrairEmailTeams, whatsappDe, salvarWhatsapp, linkWhatsapp } from "@/lib/mensagem";
@@ -100,10 +101,34 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
     try {
       const file = files[0];
       if (!file) return;
-      const wb = file.name.toLowerCase().endsWith(".csv")
-        ? XLSX.read(await file.text(), { type: "string" })
+      const ehCsv = file.name.toLowerCase().endsWith(".csv");
+      const textoCsv = ehCsv ? await file.text() : "";
+      const wb = ehCsv
+        ? XLSX.read(textoCsv, { type: "string", FS: detectarSeparadorCsv(textoCsv), codepage: 65001 })
         : XLSX.read(await file.arrayBuffer());
-      const rows = wb.SheetNames.flatMap((n) => XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[n]!));
+      const rows = wb.SheetNames.flatMap((n) =>
+        XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[n]!, { defval: "", raw: false }),
+      );
+
+      if (!hierarquias && ehCsv && ehFormatoCsvApiConecta(rows)) {
+        const leitura = lerLinksConectaDePlanilha(rows);
+        if (leitura.links.length === 0) {
+          window.alert("O arquivo foi reconhecido como uma exportação da API do Conecta, mas não contém links válidos para importar.");
+          return;
+        }
+
+        const confirmar = window.confirm(
+          `Arquivo da API do Conecta identificado.\n\nForam encontrados ${leitura.links.length} links válidos; ${leitura.ignoradas} linha(s) sem vínculo válido e ${leitura.duplicadas} duplicidade(s).\n\nA base compartilhada será atualizada pelo nome e matrícula. Os registros que não estiverem neste arquivo serão preservados. Este arquivo não substituirá a planilha de avaliações carregada.\n\nDeseja continuar?`,
+        );
+        if (!confirmar) return;
+
+        const total = await importarLinksConecta(leitura.links);
+        window.alert(
+          `Importação do Conecta concluída.\n\n${total} links foram atualizados na base compartilhada.\n${leitura.ignoradas} linha(s) foram ignoradas por não terem vínculo válido ou estarem marcadas para revisão.\n${leitura.duplicadas} duplicidade(s) foram consolidadas.\n\nA lista de avaliações não foi alterada.`,
+        );
+        return;
+      }
+
       salvar([{ nome: file.name, linhas: hierarquias ? parseHierarquias(rows) : parseRows(rows), data: new Date().toLocaleString("pt-BR") }]);
     } catch (erro) {
       alert(erro instanceof Error ? erro.message : "Não foi possível ler a planilha.");
