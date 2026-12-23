@@ -1,9 +1,11 @@
 import { Link, useSearch, useHydrated } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import * as XLSX from "xlsx";
 import { Upload, ChevronLeft, FileSpreadsheet, X, Link2, Check, ArrowUpRight, MessageSquare, Pencil, Phone, Copy, Menu } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { avaliadoresPorPendencia, deduplicarPendencias, parseRows, type Pendencia } from "@/lib/avaliacoes";
 import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
@@ -12,6 +14,8 @@ import { EditorMensagem } from "@/components/EditorMensagem";
 import { BotaoExportarContatosTeams } from "@/components/BotaoExportarContatosTeams";
 import { BotaoImportarContatosTeams } from "@/components/BotaoImportarContatosTeams";
 import { useContatosTeams } from "@/hooks/use-contatos-teams";
+import { useConectaLinks } from "@/hooks/use-conecta-links";
+import { buscarLinkConecta } from "@/lib/conecta-links";
 import { parseHierarquias } from "@/lib/hierarquias";
 import { fonteUnica } from "@/lib/fonte-unica";
 import { copiarImagemMensagem, type ImagemMensagem } from "@/lib/mensagem-imagem";
@@ -35,6 +39,9 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
   const [imagemMensagem, setImagemMensagem] = useState<ImagemMensagem | null>(null);
   const [imagemCopiada, setImagemCopiada] = useState(false);
   const [editando, setEditando] = useState(false);
+  const [pessoaConecta, setPessoaConecta] = useState<{ nome: string; matricula: string } | null>(null);
+  const [urlConecta, setUrlConecta] = useState("");
+  const [erroConecta, setErroConecta] = useState<string | null>(null);
   const [, setVersaoLinks] = useState(0);
   const encurtar = useServerFn(encurtarLink);
   const search = useSearch({ strict: false });
@@ -47,6 +54,13 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
     salvandoContato,
     erroSincronizacao,
   } = useContatosTeams();
+  const {
+    mapa: mapaConecta,
+    salvarLink: salvarLinkConecta,
+    salvando: salvandoLinkConecta,
+    carregando: carregandoLinksConecta,
+    erro: erroCarregamentoConecta,
+  } = useConectaLinks();
 
   useEffect(() => {
     setModelo(carregarModelo());
@@ -100,6 +114,31 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
 
   function linkAvaliador(nome: string) {
     return linkParaAvaliador(window.location.href, canal, nome);
+  }
+
+  function abrirConecta(nome: string, matricula = "") {
+    if (carregandoLinksConecta) return;
+    const link = buscarLinkConecta(mapaConecta, nome, matricula);
+    if (link) {
+      window.open(link, "_blank", "noopener,noreferrer");
+      return;
+    }
+    setPessoaConecta({ nome, matricula });
+    setUrlConecta("");
+    setErroConecta(null);
+  }
+
+  async function salvarLinkPessoaConecta(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!pessoaConecta) return;
+    try {
+      await salvarLinkConecta({ nome: pessoaConecta.nome, matricula: pessoaConecta.matricula, url: urlConecta });
+      setPessoaConecta(null);
+      setUrlConecta("");
+      setErroConecta(null);
+    } catch (error) {
+      setErroConecta(error instanceof Error ? error.message : "Não foi possível salvar o link no banco de dados.");
+    }
   }
 
   async function copiarLink() {
@@ -271,7 +310,15 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
                 <button onClick={() => setAvaliador(null)} className="mb-5 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">
                   <ChevronLeft className="h-4 w-4" /> {hierarquias ? "Gestores" : "Avaliadores"} de {canal}
                 </button>
-                <h2 className="text-3xl font-bold md:text-4xl">{sel.nome}</h2>
+                <h2 className="text-3xl font-bold md:text-4xl">
+                  {hierarquias ? sel.nome : (
+                    <button type="button" onClick={() => abrirConecta(sel.nome)} disabled={carregandoLinksConecta}
+                      title={carregandoLinksConecta ? "Carregando links do Conecta…" : "Abrir ou cadastrar link do Conecta"}
+                      className="inline-flex items-center gap-2 text-left transition-colors hover:text-primary disabled:cursor-wait disabled:opacity-70">
+                      {sel.nome}<Link2 className="h-4 w-4 shrink-0 opacity-60" />
+                    </button>
+                  )}
+                </h2>
                 <p className="mb-4 mt-1 text-sm font-medium text-muted-foreground">
                   <span className="font-bold text-primary">{sel.itens.length}</span> {hierarquias ? "colaborador(es) na equipe" : "avaliado(s) pendente(s)"}
                 </p>
@@ -341,7 +388,13 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
                 <ol className="divide-y divide-border overflow-hidden rounded-[14px] border border-border">
                   {sel.itens.map((p, i) => (
                     <li key={p.matricula + p.colaborador + i} className="flex flex-col gap-1.5 bg-background px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-5">
-                      <span className="min-w-0 font-medium leading-snug"><span className="mr-3 sm:mr-4 font-display text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>{p.colaborador}</span>
+                      <span className="min-w-0 font-medium leading-snug"><span className="mr-3 sm:mr-4 font-display text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>{hierarquias ? p.colaborador : (
+                        <button type="button" onClick={() => abrirConecta(p.colaborador, p.matricula)} disabled={carregandoLinksConecta}
+                          title={carregandoLinksConecta ? "Carregando links do Conecta…" : `Abrir ou cadastrar link do Conecta para ${p.colaborador}`}
+                          className="text-left underline decoration-dotted underline-offset-4 transition-colors hover:text-primary disabled:cursor-wait disabled:opacity-70">
+                          {p.colaborador}
+                        </button>
+                      )}</span>
                       <span className="pl-7 text-left text-xs leading-relaxed text-muted-foreground sm:pl-0 sm:text-right">{p.cargo || "Cargo não informado"}{p.matricula ? <><span className="sm:hidden"> · Mat. {p.matricula}</span><span className="hidden sm:inline"><br />Mat. {p.matricula}</span></> : " · Sem matrícula"}</span>
                     </li>
                   ))}
@@ -382,6 +435,43 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
           </>
         )}
       </div>
+      {!hierarquias && (
+        <Dialog open={pessoaConecta !== null} onOpenChange={(open) => {
+          if (!open) {
+            setPessoaConecta(null);
+            setUrlConecta("");
+            setErroConecta(null);
+          }
+        }}>
+          <DialogContent className="w-[calc(100vw-1rem)] max-w-md border-border bg-background">
+            <DialogHeader>
+              <DialogTitle>Adicionar link do Conecta</DialogTitle>
+              <DialogDescription>
+                {pessoaConecta ? `Não há um link cadastrado para ${pessoaConecta.nome}. Cole o endereço da página individual do Conecta para salvar na base compartilhada.` : "Cadastre o endereço da página individual do Conecta."}
+                {pessoaConecta?.matricula ? ` Matrícula: ${pessoaConecta.matricula}.` : ""}
+              </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={salvarLinkPessoaConecta} className="space-y-4">
+              <div className="space-y-2">
+                <label htmlFor="conecta-url" className="text-sm font-medium">Link da página no Conecta</label>
+                <Input id="conecta-url" type="url" required value={urlConecta}
+                  onChange={(event) => { setUrlConecta(event.target.value); setErroConecta(null); }}
+                  placeholder="https://conta.conectamuffato.com.br/registry/general/user/123456"
+                  className="h-11" />
+                <p className="text-xs text-muted-foreground">O endereço será validado e armazenado no banco compartilhado. Assim, ficará disponível nos outros computadores e navegadores.</p>
+              </div>
+              {erroConecta && <p role="alert" className="text-sm font-medium text-destructive">{erroConecta}</p>}
+              {erroCarregamentoConecta && <p role="status" className="text-xs text-muted-foreground">Não foi possível carregar a base de links agora. O salvamento será confirmado pelo banco de dados.</p>}
+              <DialogFooter className="gap-2 sm:gap-2">
+                <button type="button" onClick={() => setPessoaConecta(null)} className="glass glass-btn inline-flex h-11 items-center justify-center rounded-xl px-4 text-sm font-semibold">Cancelar</button>
+                <button type="submit" disabled={salvandoLinkConecta} className="glass-btn inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:cursor-wait disabled:opacity-60">
+                  {salvandoLinkConecta ? "Salvando link…" : "Salvar link"}
+                </button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+      )}
     </main>
   );
 }

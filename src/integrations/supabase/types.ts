@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      conecta_links: {
+        Row: {
+          nome_normalizado: string
+          matricula_normalizada: string
+          conecta_user_id: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          nome_normalizado: string
+          matricula_normalizada?: string
+          conecta_user_id: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          nome_normalizado?: string
+          matricula_normalizada?: string
+          conecta_user_id?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       teams_contacts: {
         Row: {
           created_at: string
