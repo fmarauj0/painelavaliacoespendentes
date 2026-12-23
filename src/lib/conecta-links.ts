@@ -9,6 +9,7 @@ export interface ConectaLinkRow {
   nome_normalizado: string;
   matricula_normalizada: string;
   conecta_user_id: string;
+  updated_at: string;
 }
 export interface ConectaLinkInput {
   nome: string;
@@ -62,7 +63,7 @@ export async function buscarConectaLinks(): Promise<ConectaLinkRow[]> {
   const rows: ConectaLinkRow[] = [];
   for (let inicio = 0; ; inicio += PAGE_SIZE) {
     const { data, error } = await supabase.from("conecta_links")
-      .select("nome_normalizado,matricula_normalizada,conecta_user_id")
+      .select("nome_normalizado,matricula_normalizada,conecta_user_id,updated_at")
       .order("nome_normalizado").order("matricula_normalizada")
       .range(inicio, inicio + PAGE_SIZE - 1);
     if (error) throw error;
@@ -71,6 +72,43 @@ export async function buscarConectaLinks(): Promise<ConectaLinkRow[]> {
     if (pagina.length < PAGE_SIZE) break;
   }
   return rows;
+}
+
+/** Importa em lotes e mescla a planilha com a base compartilhada, sem apagar registros ausentes do arquivo. */
+export async function importarConectaLinks(links: ConectaLinkInput[]): Promise<number> {
+  const unicos = new Map<string, {
+    nome_normalizado: string;
+    matricula_normalizada: string;
+    conecta_user_id: string;
+    updated_at: string;
+  }>();
+
+  for (const link of links) {
+    const nomeNormalizado = normalizar(link.nome);
+    const matriculaNormalizada = normalizar(link.matricula ?? "");
+    const conectaUserId = extrairIdConecta(link.url);
+
+    if (!nomeNormalizado) throw new Error("A planilha contém um registro sem nome.");
+    if (!conectaUserId) throw new Error(`Link inválido para ${link.nome}. Use uma URL individual do Conecta Muffato.`);
+
+    unicos.set(chaveConecta(nomeNormalizado, matriculaNormalizada), {
+      nome_normalizado: nomeNormalizado,
+      matricula_normalizada: matriculaNormalizada,
+      conecta_user_id: conectaUserId,
+      updated_at: new Date().toISOString(),
+    });
+  }
+
+  const linhas = [...unicos.values()];
+  for (let inicio = 0; inicio < linhas.length; inicio += 200) {
+    const lote = linhas.slice(inicio, inicio + 200);
+    const { error } = await supabase
+      .from("conecta_links")
+      .upsert(lote, { onConflict: "nome_normalizado,matricula_normalizada" });
+    if (error) throw new Error("Não foi possível atualizar a base compartilhada do Conecta. " + error.message);
+  }
+
+  return linhas.length;
 }
 
 /** Salva no Supabase, compartilhado entre todos os acessos ao painel. */
