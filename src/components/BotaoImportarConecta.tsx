@@ -1,20 +1,12 @@
 import { useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { CloudUpload } from "lucide-react";
-import { lerLinksConectaDePlanilha } from "@/lib/conecta-links-import";
+import { detectarSeparadorCsv, lerLinksConectaDePlanilha } from "@/lib/conecta-links-import";
 import type { ConectaLinkInput } from "@/lib/conecta-links";
 
 interface Props {
   aoImportar: (links: ConectaLinkInput[]) => Promise<number>;
   importando: boolean;
-}
-
-function detectarSeparadorCsv(texto: string): string {
-  const primeiraLinha = texto.split(/\r?\n/, 1)[0] ?? "";
-  const candidatos = [";", ",", "\t"];
-  return candidatos.reduce((melhor, atual) =>
-    primeiraLinha.split(atual).length > primeiraLinha.split(melhor).length ? atual : melhor,
-  );
 }
 
 export function BotaoImportarConecta({ aoImportar, importando }: Props) {

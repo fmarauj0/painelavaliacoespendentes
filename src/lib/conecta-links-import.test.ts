@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lerLinksConectaDePlanilha } from "@/lib/conecta-links-import";
+import { detectarSeparadorCsv, ehFormatoCsvApiConecta, lerLinksConectaDePlanilha } from "@/lib/conecta-links-import";
 
 describe("importação da base do Conecta", () => {
   it("lê o formato do CSV original com nome, matrícula, ID e link", () => {
@@ -58,4 +58,25 @@ describe("importação da base do Conecta", () => {
     expect(resultado.links).toHaveLength(0);
     expect(resultado.ignoradas).toBe(2);
   });
+  it("reconhece os cabeçalhos específicos do CSV exportado pela API do Conecta", () => {
+    const linhas = [{
+      Ordem: "1",
+      Nome: "João da Silva",
+      Filial: "",
+      "Matrícula": "",
+      "ID do cadastro": "236791",
+      Link: "https://conta.conectamuffato.com.br/registry/general/user/236791",
+      Status: "Encontrado",
+      Tentativas: "1",
+      "Observação": "",
+    }];
+
+    expect(ehFormatoCsvApiConecta(linhas)).toBe(true);
+    expect(ehFormatoCsvApiConecta([{ Colaborador: "João da Silva", Matrícula: "123" }])).toBe(false);
+  });
+
+  it("detecta ponto e vírgula sem contar separadores dentro de campos entre aspas", () => {
+    expect(detectarSeparadorCsv('"Ordem";"Nome; com ponto e vírgula";"Observação"')).toBe(";");
+  });
+
 });
