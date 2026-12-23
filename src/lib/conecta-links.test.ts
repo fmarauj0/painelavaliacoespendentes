@@ -20,8 +20,8 @@ describe("links do Conecta", () => {
 
   it("prioriza o vínculo específico da matrícula e usa o vínculo geral do nome como fallback", () => {
     const mapa = mapearConectaLinks([
-      { nome_normalizado: "JOAO DA SILVA", matricula_normalizada: "", conecta_user_id: "100" },
-      { nome_normalizado: "JOAO DA SILVA", matricula_normalizada: "00123", conecta_user_id: "200" },
+      { nome_normalizado: "JOAO DA SILVA", matricula_normalizada: "", conecta_user_id: "100", updated_at: "" },
+      { nome_normalizado: "JOAO DA SILVA", matricula_normalizada: "00123", conecta_user_id: "200", updated_at: "" },
     ]);
     expect(buscarLinkConecta(mapa, "João da Silva", "00123")).toBe("https://conta.conectamuffato.com.br/registry/general/user/200");
     expect(buscarLinkConecta(mapa, "João da Silva", "00999")).toBe("https://conta.conectamuffato.com.br/registry/general/user/100");
