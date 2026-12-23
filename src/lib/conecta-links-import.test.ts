@@ -76,7 +76,7 @@ describe("importação da base do Conecta", () => {
   });
 
   it("detecta ponto e vírgula sem contar separadores dentro de campos entre aspas", () => {
-    expect(detectarSeparadorCsv('"Ordem";"Nome";"Observação"\\r\\n"1";"João; da Silva";"OK"')).toBe(";");
+    expect(detectarSeparadorCsv('"Ordem";"Nome; com ponto e vírgula";"Observação"')).toBe(";");
   });
 
 });
