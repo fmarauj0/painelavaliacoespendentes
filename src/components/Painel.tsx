@@ -197,8 +197,8 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
             <>
               <div className="hidden flex-wrap items-center gap-2 md:flex">
                 <BotaoImportarContatosTeams aoImportar={importarContatos} importando={importandoContatos} />
-                {!hierarquias && <BotaoImportarConecta aoImportar={importarLinksConecta} importando={importandoLinksConecta} />}
-                {!hierarquias && <BotaoExportarConecta />}
+                <BotaoImportarConecta aoImportar={importarLinksConecta} importando={importandoLinksConecta} />
+                <BotaoExportarConecta />
                 {todas.length > 0 && (
                   <button onClick={copiarLink} disabled={copiando}
                     className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60">
@@ -243,8 +243,8 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
                     <div className="flex flex-col gap-2">
                       <BotaoImportarContatosTeams aoImportar={importarContatos} importando={importandoContatos} />
                       <BotaoExportarContatosTeams contatos={contatosTeams} />
-                      {!hierarquias && <BotaoImportarConecta aoImportar={importarLinksConecta} importando={importandoLinksConecta} />}
-                      {!hierarquias && <BotaoExportarConecta />}
+                      <BotaoImportarConecta aoImportar={importarLinksConecta} importando={importandoLinksConecta} />
+                      <BotaoExportarConecta />
                       <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-left text-sm font-semibold">
                         <Pencil className="h-4 w-4" /> Editar mensagem
                       </button>
