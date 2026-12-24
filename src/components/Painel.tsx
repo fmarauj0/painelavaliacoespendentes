@@ -10,14 +10,16 @@ import { avaliadoresPorPendencia, deduplicarPendencias, parseRows, type Pendenci
 import { detectarSeparadorCsv, ehFormatoCsvApiConecta, lerLinksConectaDePlanilha } from "@/lib/conecta-links-import";
 import { decodeSnapshot, encodeSnapshot, lerAvaliadorDoHash, linkParaAvaliador } from "@/lib/share";
 import { encurtarLink } from "@/lib/share.functions";
-import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, extrairEmailTeams, whatsappDe, salvarWhatsapp, linkWhatsapp } from "@/lib/mensagem";
+import { montarMensagemAvaliador, copiarRico, carregarModelo, MODELO_PADRAO, emailTeams, linkTeams, extrairEmailTeams, whatsappDe, salvarWhatsapp, linkWhatsapp, normalizar } from "@/lib/mensagem";
 import { EditorMensagem } from "@/components/EditorMensagem";
 import { BotaoExportarContatosTeams } from "@/components/BotaoExportarContatosTeams";
 import { BotaoImportarContatosTeams } from "@/components/BotaoImportarContatosTeams";
 import { BotaoImportarConecta } from "@/components/BotaoImportarConecta";
 import { BotaoExportarConecta } from "@/components/BotaoExportarConecta";
+import { NaoCobrarDialog } from "@/components/NaoCobrarDialog";
 import { useContatosTeams } from "@/hooks/use-contatos-teams";
 import { useConectaLinks } from "@/hooks/use-conecta-links";
+import { useGestoresNaoCobrar } from "@/hooks/use-gestores-nao-cobrar";
 import { buscarLinkConecta } from "@/lib/conecta-links";
 import { parseHierarquias } from "@/lib/hierarquias";
 import { fonteUnica } from "@/lib/fonte-unica";
@@ -66,6 +68,13 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
     importarLinks: importarLinksConecta,
     importandoLinks: importandoLinksConecta,
   } = useConectaLinks();
+  const {
+    gestoresMarcados,
+    nomesMarcados,
+    definirMarca,
+    salvando: salvandoMarcaNaoCobrar,
+    erro: erroMarcaNaoCobrar,
+  } = useGestoresNaoCobrar();
 
   useEffect(() => {
     setModelo(carregarModelo());
@@ -140,6 +149,11 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
   const sel = grupos.find((g) => g.nome === avaliador);
   const totalCanal = (c: string) => todas.filter((p) => p.canal === c).length;
   const canaisVisiveis = shared ? abas.filter((c) => c === canal) : abas;
+  const gestoresDisponiveis = useMemo(
+    () => [...new Set(todas.map((p) => p.avaliador).filter((nome) => nome && nome !== "(SEM AVALIADOR)"))]
+      .sort((a, b) => a.localeCompare(b, "pt-BR")),
+    [todas],
+  );
 
   function linkAvaliador(nome: string) {
     return linkParaAvaliador(window.location.href, canal, nome);
@@ -224,6 +238,16 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
                 <BotaoImportarContatosTeams aoImportar={importarContatos} importando={importandoContatos} />
                 <BotaoImportarConecta aoImportar={importarLinksConecta} importando={importandoLinksConecta} />
                 <BotaoExportarConecta />
+                {!hierarquias && !sel && (
+                  <NaoCobrarDialog
+                    gestores={gestoresDisponiveis}
+                    marcados={gestoresMarcados}
+                    definirMarca={definirMarca}
+                    salvando={salvandoMarcaNaoCobrar}
+                    erro={erroMarcaNaoCobrar instanceof Error ? erroMarcaNaoCobrar : null}
+                    buttonClassName="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold"
+                  />
+                )}
                 {todas.length > 0 && (
                   <button onClick={copiarLink} disabled={copiando}
                     className="glass glass-btn inline-flex h-11 items-center gap-2 rounded-xl px-5 text-sm font-semibold disabled:opacity-60">
@@ -270,6 +294,16 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
                       <BotaoExportarContatosTeams contatos={contatosTeams} />
                       <BotaoImportarConecta aoImportar={importarLinksConecta} importando={importandoLinksConecta} />
                       <BotaoExportarConecta />
+                      {!hierarquias && !sel && (
+                        <NaoCobrarDialog
+                          gestores={gestoresDisponiveis}
+                          marcados={gestoresMarcados}
+                          definirMarca={definirMarca}
+                          salvando={salvandoMarcaNaoCobrar}
+                          erro={erroMarcaNaoCobrar instanceof Error ? erroMarcaNaoCobrar : null}
+                          buttonClassName="glass glass-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-left text-sm font-semibold"
+                        />
+                      )}
                       <button onClick={() => setEditando(true)} className="glass glass-btn inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-left text-sm font-semibold">
                         <Pencil className="h-4 w-4" /> Editar mensagem
                       </button>
@@ -445,7 +479,7 @@ export function Painel({ abas, titulo, outra, modo = "avaliacoes" }: { abas: rea
                       <div key={g.nome}
                         className="glass-btn group flex min-h-16 items-center gap-2 rounded-[14px] border border-border bg-background p-3 text-left hover:border-border-strong sm:min-h-0 sm:p-4">
                         <a href={linkAvaliador(g.nome)} target="_blank" rel="noopener"
-                          className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground no-underline">
+                          className={`min-w-0 flex-1 truncate text-sm font-semibold ${nomesMarcados.has(normalizar(g.nome)) ? "text-muted-foreground" : "text-foreground"} no-underline`}>
                           {g.nome}
                         </a>
                         <button onClick={() => copiarNome(g.nome)}
