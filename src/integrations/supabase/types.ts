@@ -38,6 +38,27 @@ export type Database = {
         }
         Relationships: []
       }
+      gestores_nao_cobrar: {
+        Row: {
+          nome: string
+          nome_normalizado: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          nome: string
+          nome_normalizado: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          nome?: string
+          nome_normalizado?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       teams_contacts: {
         Row: {
           created_at: string
