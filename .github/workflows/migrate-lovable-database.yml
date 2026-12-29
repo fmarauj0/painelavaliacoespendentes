@@ -7,6 +7,7 @@ on:
     paths:
       - "drizzle/migrations/**"
       - "drizzle.config.ts"
+      - ".github/workflows/migrate-lovable-database.yml"
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   migrate:
-    name: Apply pending Drizzle migrations
+    name: Diagnose and apply pending Drizzle migrations
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -42,8 +43,62 @@ jobs:
             echo "::error title=Missing repository secret::Configure LOVABLE_DB_MIGRATION_URL in Settings > Secrets and variables > Actions before running database migrations."
             exit 1
           fi
+          echo "Migration secret is configured."
+
+      - name: Diagnose PostgreSQL connection and migration state
+        env:
+          LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
+        shell: bash
+        run: |
+          bun --eval '
+            import postgres from "postgres";
+
+            const sql = postgres(process.env.LOVABLE_DB_MIGRATION_URL, {
+              max: 1,
+              connect_timeout: 10,
+              idle_timeout: 5,
+              prepare: false,
+            });
+
+            try {
+              await sql`SELECT 1`;
+              console.log("PostgreSQL connection: OK");
+
+              const [history] = await sql`
+                SELECT to_regclass('"drizzle"."__drizzle_migrations"') IS NOT NULL AS exists
+              `;
+              console.log("Drizzle migration history table exists:", history.exists);
+
+              if (history.exists) {
+                const rows = await sql`
+                  SELECT created_at
+                  FROM "drizzle"."__drizzle_migrations"
+                  ORDER BY created_at
+                `;
+                console.log("Applied migration timestamps:", rows.map((row) => row.created_at));
+              }
+
+              const [target] = await sql`
+                SELECT to_regclass('"public"."gestores_nao_cobrar"') IS NOT NULL AS exists
+              `;
+              console.log("public.gestores_nao_cobrar exists:", target.exists);
+            } catch (error) {
+              console.error("Database preflight failed.");
+              console.error("PostgreSQL error code:", error?.code ?? "not provided");
+              console.error("PostgreSQL severity:", error?.severity ?? "not provided");
+              console.error("PostgreSQL message:", error?.message ?? "No error message provided");
+              process.exitCode = 1;
+            } finally {
+              await sql.end({ timeout: 5 });
+            }
+          '
 
       - name: Apply pending migrations
         env:
           LOVABLE_DB_MIGRATION_URL: ${{ secrets.LOVABLE_DB_MIGRATION_URL }}
-        run: bunx drizzle-kit migrate
+          DEBUG: drizzle:*
+        shell: bash
+        run: |
+          set -o pipefail
+          echo "Starting Drizzle migration runner..."
+          bunx drizzle-kit migrate 2>&1 | tee drizzle-migrate.log
